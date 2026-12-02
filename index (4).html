@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GlowUp Lab – free face analysis</title>
+<meta name="description" content="Free, private face analysis that runs in your browser. Get tips on skin, acne, grooming, posture, jawline and chin.">
+<style>
+:root{--bg:#0b0d12;--card:#141824;--card2:#1b2132;--text:#eef1f7;--muted:#98a2b8;--line:#262d42;--accent:#7c9cff;--accent2:#b784ff;--good:#4ade80;--mid:#fbbf24;--warn:#fb7185}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{color-scheme:dark}
+body{margin:0;min-height:100vh;color:var(--text);background:radial-gradient(1100px 560px at 50% -220px,#1d2550 0%,var(--bg) 62%) no-repeat,var(--bg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 16px calc(64px + env(safe-area-inset-bottom))}
+.top{text-align:center;margin:8px 0 22px}
+h1{margin:0;font-size:2rem;letter-spacing:-.02em;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin:6px 0 0;color:var(--muted)}
+h2{margin:0 0 8px;font-size:1.25rem}
+h3{margin:0;font-size:1.05rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 14px}
+.muted{color:var(--muted)}
+.err{color:var(--warn);min-height:1.2em;margin:8px 0 0}
+label{display:block;font-weight:600;margin:12px 0 6px}
+input[type=number]{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:1.1rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:13px 18px;font:inherit;font-weight:650;cursor:pointer;color:var(--text);background:var(--card2);border:1px solid var(--line)}
+.btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#0b0d12;border:0}
+.btn.block{width:100%;margin-top:14px}
+.btn.small{padding:9px 12px;font-size:.9rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.row .btn{flex:1 1 160px}
+fieldset{border:0;margin:14px 0 0;padding:0}
+legend{font-weight:650;margin-bottom:8px}
+.choices label{display:block;margin:0 0 8px;font-weight:500}
+.choices input{position:absolute;opacity:0;pointer-events:none}
+.choices span{display:block;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2)}
+.choices input:checked+span{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;background:#1a2342}
+.choices input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.tipbox{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--card2);color:var(--muted);font-size:.93rem}
+.tipbox b{color:var(--text)}
+.spin{width:42px;height:42px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--accent);animation:sp 1s linear infinite;margin:20px auto 12px}
+@keyframes sp{to{transform:rotate(360deg)}}
+#step-loading{text-align:center}
+canvas{max-width:100%;height:auto;border-radius:12px;display:block;margin:10px auto 0}
+.fh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pill{font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill.good{background:rgba(74,222,128,.15);color:var(--good)}
+.pill.mid{background:rgba(251,191,36,.15);color:var(--mid)}
+.pill.warn{background:rgba(251,113,133,.15);color:var(--warn)}
+.val{margin:6px 0;color:var(--muted);font-size:.9rem}
+.card p{margin:8px 0}
+.card ul,.card ol{margin:8px 0 0;padding-left:20px}
+.card li{margin:5px 0}
+.notice{border-color:#3a3f66;background:#171c33}
+.warnbox{border-color:#5b3a2a;background:#2a1d17;color:#f5d0b5}
+.pf-labels{display:flex;gap:8px;flex-wrap:wrap}
+.pf-labels label{margin:0;font-weight:500}
+.pf-labels span{padding:8px 12px}
+.result-big{font-size:1.4rem;font-weight:750;margin:4px 0}
+footer{margin-top:26px;color:var(--muted);font-size:.85rem}
+footer p{margin:8px 0}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+  <h1>GlowUp Lab</h1>
+  <p class="sub">Free face analysis with a personal improvement plan.<br>Your photo never leaves your device.</p>
+</header>
+
+<section id="step-age" class="step card">
+  <h2>First, how old are you?</h2>
+  <p class="muted">Your age changes the advice you get. For example, if you're under 18 your face is still growing, so there's no talk of procedures.</p>
+  <form id="age-form" novalidate>
+    <label for="age">Age</label>
+    <input id="age" type="number" inputmode="numeric" min="5" max="110" placeholder="e.g. 19" required>
+    <p id="age-err" class="err" role="alert"></p>
+    <button class="btn primary block" type="submit">Continue</button>
+  </form>
+</section>
+
+<section id="step-photo" class="step card" hidden>
+  <h2>Your skin and a photo</h2>
+  <fieldset class="choices">
+    <legend>How is your skin right now?</legend>
+    <label><input type="radio" name="acne" value="none" checked><span>Mostly clear</span></label>
+    <label><input type="radio" name="acne" value="mild"><span>A few pimples now and then</span></label>
+    <label><input type="radio" name="acne" value="moderate"><span>Regular breakouts</span></label>
+    <label><input type="radio" name="acne" value="severe"><span>Severe: painful, deep, or leaving scars</span></label>
+  </fieldset>
+  <div class="tipbox"><b>For the best result:</b> face the camera straight on, neutral expression, even light (a window in front of you is perfect), hair off your forehead, no glasses, camera at eye level and about an arm's length away.</div>
+  <div class="row">
+    <button class="btn primary" id="btn-camera" type="button">Take a selfie</button>
+    <button class="btn" id="btn-upload" type="button">Upload a photo</button>
+  </div>
+  <input id="file-camera" type="file" accept="image/*" capture="user" hidden>
+  <input id="file-upload" type="file" accept="image/*" hidden>
+  <p id="photo-err" class="err" role="alert"></p>
+</section>
+
+<section id="step-loading" class="step card" hidden>
+  <div class="spin" aria-hidden="true"></div>
+  <p id="load-status" class="muted" role="status">Loading…</p>
+</section>
+
+<section id="step-results" class="step" hidden>
+  <div class="card">
+    <h2>Your analysis</h2>
+    <div id="age-note"></div>
+    <div id="preview"></div>
+    <p class="muted" style="font-size:.85rem">The dots show the points that were measured. Ratios are approximate and depend on your photo, so retake it if anything looks off.</p>
+    <div id="photo-warn"></div>
+  </div>
+  <div class="card notice" id="priorities"></div>
+  <div id="findings"></div>
+  <div class="card" id="chin-card"></div>
+  <div class="card" id="skin-card"></div>
+  <div class="card" id="foundations"></div>
+  <div class="card warnbox" id="avoid"></div>
+  <button class="btn block" id="restart" type="button">Analyse another photo</button>
+</section>
+
+<footer>
+  <p>Everything runs in your browser: your photo is never uploaded or stored. This is for general information and fun, not medical advice. For skin problems or health concerns, talk to a doctor or dermatologist.</p>
+  <p>If you notice you're thinking about your looks a lot, or it's making you feel bad, that's common and worth talking about with someone you trust or a mental health professional.</p>
+</footer>
+</main>
+
+<script type="module">
+const VER = "0.10.14";
+const CDN = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}`;
+const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+
+const $ = (s, r = document) => r.querySelector(s);
+const state = { age: null, minor: false, acne: "none", lmPromise: null };
+const userError = msg => Object.assign(new Error(msg), { user: true });
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+function show(id) {
+  document.querySelectorAll("main > section.step").forEach(s => { s.hidden = s.id !== id; });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* ---------- Face model (runs fully in the browser) ---------- */
+function getLandmarker() {
+  if (!state.lmPromise) {
+    state.lmPromise = (async () => {
+      const mod = await import(`${CDN}/vision_bundle.mjs`);
+      const api = mod.FaceLandmarker ? mod : mod.default;
+      const fileset = await api.FilesetResolver.forVisionTasks(`${CDN}/wasm`);
+      const make = delegate => api.FaceLandmarker.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: MODEL_URL, delegate },
+        runningMode: "IMAGE",
+        numFaces: 1
+      });
+      try { return await make("GPU"); } catch (e) { return await make("CPU"); }
+    })().catch(e => { state.lmPromise = null; throw e; });
+  }
+  return state.lmPromise;
+}
+
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => reject(userError("I couldn't read that image. Try a JPG or PNG."));
+    img.src = url;
+  });
+}
+
+function toCanvas(img, maxSide = 1024) {
+  const s = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.naturalWidth * s);
+  c.height = Math.round(img.naturalHeight * s);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+
+/* ---------- Measurements ---------- */
+function measure(lm, W, H) {
+  let P = lm.map(p => ({ x: p.x * W, y: p.y * H }));
+  // Remove head tilt (roll) so every measurement is taken on a level face.
+  const roll = Math.atan2(P[263].y - P[33].y, P[263].x - P[33].x);
+  const c = Math.cos(roll), s = Math.sin(roll);
+  P = P.map(p => ({ x: p.x * c + p.y * s, y: -p.x * s + p.y * c }));
+  const d = (a, b) => Math.hypot(P[a].x - P[b].x, P[a].y - P[b].y);
+
+  const faceW = d(234, 454);
+  const faceH = d(10, 152);
+  const mid = Math.abs(P[2].y - P[9].y);
+  const low = Math.abs(P[152].y - P[2].y);
+  const upperLip = Math.abs(P[13].y - P[2].y);
+  const lowerFace = Math.abs(P[152].y - P[13].y);
+
+  const eyeW = (d(33, 133) + d(362, 263)) / 2;
+  const tiltR = Math.atan2(P[133].y - P[33].y, Math.abs(P[33].x - P[133].x));
+  const tiltL = Math.atan2(P[362].y - P[263].y, Math.abs(P[263].x - P[362].x));
+
+  const midX = (P[10].x + P[9].x + P[2].x + P[152].x) / 4;
+  const pairs = [[33, 263], [133, 362], [234, 454], [172, 397], [61, 291], [129, 358], [105, 334]];
+  let asym = 0;
+  for (const [l, r] of pairs) {
+    const dl = Math.abs(P[l].x - midX), dr = Math.abs(P[r].x - midX);
+    asym += Math.abs(dl - dr) / ((dl + dr) / 2);
+  }
+  asym /= pairs.length;
+
+  const yl = Math.abs(P[1].x - P[234].x), yr = Math.abs(P[454].x - P[1].x);
+
+  return {
+    lw: faceH / faceW,
+    thirds: low / mid,
+    chinRatio: lowerFace / upperLip,
+    jaw: d(172, 397) / faceW,
+    eyeGap: d(133, 362) / eyeW,
+    tilt: ((tiltR + tiltL) / 2) * 180 / Math.PI,
+    asym: asym * 100,
+    yaw: Math.min(yl, yr) / Math.max(yl, yr),
+    rollDeg: Math.abs(roll * 180 / Math.PI)
+  };
+}
+
+/* ---------- Advice engine ---------- */
+function buildFindings(m, minor) {
+  const items = [];
+
+  { // face shape
+    const r = m.lw; let st = "neutral", text, tips;
+    if (r < 1.2) {
+      text = "Your face reads a little wider or rounder.";
+      tips = ["Hair with some height on top (textured quiff, longer top) and shorter sides adds length.",
+        "Angular or rectangular glasses balance soft curves.",
+        "If you wear stubble or a beard, keep the cheeks shorter and the chin a bit longer."];
+    } else if (r > 1.38) {
+      text = "Your face reads a little longer.";
+      tips = ["Avoid piling height on top. A fringe or a textured, medium-length cut shortens the look.",
+        "Round or square glasses with some depth balance length.",
+        "Stubble or a beard that's fuller on the sides than on the chin keeps proportions even."];
+    } else {
+      st = "strength";
+      text = "Well-balanced proportions. Most hairstyles and glasses shapes will suit you.";
+      tips = ["Pick styles by your hair type and taste rather than trying to \u201ccorrect\u201d your shape."];
+    }
+    items.push({ title: "Face shape", value: `Length \u00f7 width \u2248 ${r.toFixed(2)}`, status: st, text, tips });
+  }
+
+  { // thirds
+    const r = m.thirds; let st = "strength", text, tips = [], priority = null;
+    if (r >= 0.85 && r <= 1.15) {
+      text = "The middle and lower parts of your face are nicely balanced.";
+    } else if (r < 0.85) {
+      st = "improve";
+      text = "Your lower third looks a bit short compared with the middle third.";
+      tips = ["Keep facial hair a little longer on the chin than on the cheeks to add visual length.",
+        "Fix posture and do chin tucks (see the chin card): a forward head makes the lower face look shorter.",
+        "Do the side-profile check below to see if your chin sits back."];
+      priority = "Add visual length to the lower face and check your chin from the side.";
+    } else {
+      st = "neutral";
+      text = "Your lower third is a bit longer than the middle third.";
+      tips = ["Keep chin hair short or go clean-shaven on the chin; fuller cheeks and sideburns balance it.",
+        "Hairstyles with some volume or a fringe balance a longer lower face.",
+        "Taller or deeper glasses frames help too."];
+    }
+    items.push({ title: "Facial thirds", value: `Lower \u00f7 middle third \u2248 ${r.toFixed(2)} (about 1.0 is balanced)`, status: st, text, tips, priority });
+  }
+
+  { // jaw
+    const r = m.jaw; let st = "strength", text, tips = [], priority = null;
+    if (r < 0.74) {
+      st = "improve";
+      text = "Your jaw looks a little narrower than your cheekbones, so your jawline may read softer.";
+      tips = ["Leaner usually means a sharper jawline: a gradual calorie deficit with strength training works better than crash diets.",
+        "Posture and chin tucks matter, since a forward head hides the jawline.",
+        "A well-kept stubble or short beard with a clean neckline defines the jaw.",
+        minor ? "Skip jaw gadgets and extreme chewing; your jaw is still developing." : "Neck training (gentle curls and extensions) frames the jaw. Hard chewing can build the jaw muscle, but stop if you feel jaw pain."];
+      priority = "Define your jawline (leaner body, posture, grooming).";
+    } else if (r > 0.88) {
+      text = "A strong, wide jaw relative to your cheekbones. That's a real asset.";
+      tips = ["Keep the sides and neckline clean so the jaw stays the focus."];
+    } else {
+      text = "Good balance between jaw and cheekbones.";
+      tips = ["Keep body fat in a healthy range and your posture upright to keep the jawline visible."];
+    }
+    items.push({ title: "Jawline", value: `Jaw \u00f7 cheekbone width \u2248 ${r.toFixed(2)}`, status: st, text, tips, priority });
+  }
+
+  { // eye spacing
+    const r = m.eyeGap; let st = "strength", text, tips;
+    if (r < 0.9) {
+      st = "neutral";
+      text = "Your eyes sit a little close together.";
+      tips = ["Tidy the inner brow edges so there's a clear gap between brows.", "Glasses with a lighter, thinner bridge open up the area."];
+    } else if (r > 1.1) {
+      st = "neutral";
+      text = "Your eyes sit a little wide apart.";
+      tips = ["Keep brows full towards the inner corners.", "Glasses with a slightly darker or more prominent bridge bring the eyes closer visually."];
+    } else {
+      text = "Eye spacing is right in the classic range (about one eye-width apart).";
+      tips = [];
+    }
+    items.push({ title: "Eye spacing", value: `Gap \u00f7 eye width \u2248 ${r.toFixed(2)} (about 1.0 is typical)`, status: st, text, tips });
+  }
+
+  { // canthal tilt
+    const t = m.tilt; let st = "neutral", text, tips = [];
+    if (t >= 3) { st = "strength"; text = "Your outer eye corners tilt upward slightly, which tends to look alert and open."; }
+    else if (t >= -2) { text = "Your eyes sit close to level, a neutral tilt."; }
+    else {
+      text = "Your outer eye corners tilt slightly downward.";
+      tips = ["A brow shaped with a gentle lift at the tail changes the whole eye area.",
+        "Good sleep and sunscreen around the eyes keep them looking open and fresh.",
+        "Photos from slightly above eye level and a relaxed face show the eyes best."];
+    }
+    items.push({ title: "Eye tilt", value: `Canthal tilt \u2248 ${t.toFixed(1)}\u00b0 (sensitive to camera angle)`, status: st, text, tips });
+  }
+
+  { // symmetry
+    const a = m.asym; let st = "strength", text, tips = [], priority = null;
+    if (a < 3.5) text = "Your face is very symmetrical in this photo.";
+    else if (a < 6) { st = "neutral"; text = "Normal amount of asymmetry. Every face has some."; tips = ["Chew on both sides and sleep on your back when you can to avoid favouring one side."]; }
+    else {
+      st = "improve";
+      text = "This photo shows noticeable asymmetry, though head turns and expressions can exaggerate it.";
+      tips = ["Retake the photo facing the camera straight on with a relaxed face and see if it changes.",
+        "A hair parting on the side that balances the face and well-groomed brows help a lot.",
+        "Chew on both sides and avoid sleeping on the same cheek every night."];
+      priority = "Retake a straighter photo; then balance with hair and brow grooming.";
+    }
+    items.push({ title: "Symmetry", value: `Average asymmetry \u2248 ${a.toFixed(1)}%`, status: st, text, tips, priority });
+  }
+  return items;
+}
+
+const ACNE = {
+  none: {
+    title: "Skin: keep it clear",
+    text: "Nice. Prevention is simple.",
+    tips: ["Gentle cleanser morning and night, then a light moisturiser.",
+      "Sunscreen SPF 30+ every morning: it prevents dark spots and early ageing.",
+      "Wash pillowcases weekly and wipe your phone screen."]
+  },
+  mild: {
+    title: "Skin: occasional pimples",
+    text: "A simple routine is usually enough. Give it 8\u201312 weeks before judging.",
+    tips: ["Gentle cleanser twice a day, no harsh scrubs, and don't over-wash.",
+      "Spot-treat with benzoyl peroxide 2.5\u20135% or salicylic acid 0.5\u20132%.",
+      "Use a light, oil-free (\u201cnon-comedogenic\u201d) moisturiser and SPF 30+ daily.",
+      "Don't pick or squeeze: it causes marks and scars.",
+      "Shower after sweating, wash pillowcases weekly, keep hair products off your forehead."]
+  },
+  moderate: {
+    title: "Skin: regular breakouts",
+    text: "Time to use proven ingredients consistently. Most people improve in 8\u201312 weeks.",
+    tips: ["Morning: gentle cleanser, benzoyl peroxide 2.5\u20135% on breakout-prone areas, moisturiser, SPF 30+.",
+      "Night: gentle cleanser, then a retinoid such as adapalene 0.1% (a pea-sized amount for the whole face), starting 2\u20133 nights a week. Mild dryness in the first weeks is normal. Availability without a prescription depends on your country, so ask a pharmacist. Avoid retinoids in pregnancy.",
+      "Don't pile on many actives at once; add one new product at a time.",
+      "Skip alcohol toners, scrubs and toothpaste on spots.",
+      "If there's no clear improvement after 8\u201312 weeks, see a doctor or dermatologist: prescription creams and tablets work well."]
+  },
+  severe: {
+    title: "Skin: severe acne",
+    text: "Please see a doctor or dermatologist soon. Severe or deep acne can scar, and effective prescription treatments exist (topical combinations, antibiotics, hormonal options, isotretinoin).",
+    tips: ["Until then: gentle cleanser, a plain moisturiser and SPF; avoid harsh scrubs and any picking.",
+      "Don't try to treat deep cysts yourself; they heal faster with medical help.",
+      "Acne is medical, not a character flaw: treatment is routine and often life-changing."]
+  }
+};
+
+function acneCard(level, minor) {
+  const a = ACNE[level];
+  const tips = a.tips.slice();
+  tips.push("Dark marks after acne fade over months with SPF and ingredients like azelaic acid or niacinamide. Indented scars are best treated by a dermatologist.");
+  if (minor && level !== "none") tips.push("Tell a parent or guardian and talk to a pharmacist or doctor before starting new products.");
+  return `<h2>${a.title}</h2><p>${a.text}</p><ul>${tips.map(t => `<li>${t}</li>`).join("")}</ul>`;
+}
+
+function foundations(age, minor) {
+  const t = [];
+  if (minor) {
+    t.push("Sleep 8\u201310 hours: it's the biggest free skin, mood and growth booster.");
+    t.push("Eat regular meals with plenty of protein, fruit and vegetables. Never crash diet while you're growing.");
+  } else {
+    t.push("Sleep 7\u20139 hours; poor sleep shows fast under the eyes and in the skin.");
+    t.push("Eat enough protein and whole foods. Stay lean-ish through a modest calorie deficit if you want more definition, not a crash diet.");
+  }
+  t.push("Strength train 2\u20134 times a week: posture, shoulders and body fat all change how the face looks.");
+  t.push("Sunscreen SPF 30+ daily. It's the best anti-ageing step and it prevents acne marks darkening.");
+  if (!minor && age >= 25) t.push("From your mid-20s on, consider a night retinoid and a vitamin C serum in the morning (start slowly).");
+  t.push("Get a good haircut every 3\u20135 weeks from a barber or stylist who understands your face shape, and keep brows tidy (clean up stray hairs, don't over-pluck).");
+  t.push("Look after your teeth: brushing, flossing and a dentist visit. A confident smile does more than most \u201cstructure\u201d. An orthodontist can advise on alignment and bite.");
+  t.push("Posture: screen at eye level, shoulders back, chin level. It changes your jaw, neck and chin in photos immediately.");
+  return `<h2>Foundations that work for everyone</h2><ul>${t.map(x => `<li>${x}</li>`).join("")}</ul>`;
+}
+
+function avoidCard() {
+  const t = ["\u201cBone smashing\u201d, DIY fillers, needling kits and \u201cjaw devices\u201d that claim to reshape bone: they can cause real injury and don't work.",
+    "Crash diets, dehydration, steroids, SARMs and unregulated peptides: hormonal and health risks.",
+    "Online \u201cratings\u201d and \u201cPSL\u201d scores: they're not science and often unkind.",
+    "Tanning beds, harsh scrubs and home remedies like toothpaste on pimples."];
+  return `<h2>What not to do</h2><ul>${t.map(x => `<li>${x}</li>`).join("")}</ul>`;
+}
+
+/* ---------- Chin ---------- */
+function chinTips(level, minor) {
+  const t = [
+    "<b>Chin tucks (posture):</b> stand or sit tall, pull your chin straight back as if making a double chin, hold 5 seconds, 10 reps, 2\u20133 times a day. This fixes forward head posture, which makes the chin look weaker.",
+    "<b>Upper-back work:</b> rows, face pulls and wall angels (2\u20133\u00d710). Rounded shoulders push the head and chin forward.",
+    "<b>Tongue posture:</b> resting your tongue against the roof of your mouth with lips closed and breathing through your nose is harmless and may improve habits, but there's no good evidence it changes bone structure."
+  ];
+  if (!minor) {
+    t.push("<b>Neck curl-ups (adults):</b> lie on your back, tuck your chin and lift your head 1\u20132 cm, hold 2 seconds, 3\u00d710. A stronger neck frames the jaw and chin.");
+  }
+  t.push("<b>Leaner = more defined:</b> losing fat can't be targeted to the chin, but overall leanness shows the chin and jaw more.");
+  t.push("<b>Grooming:</b> stubble, a short beard with a longer chin line, or a chin-strap style adds forward projection; a clean fade and a good neckline sharpen it. Glasses and collars also change the look.");
+  if (level === "recessed" || level === "mild") {
+    t.push(minor
+      ? "<b>See an orthodontist:</b> they can check your bite and jaw growth, and some problems are easiest to treat while you're still growing."
+      : "<b>Be honest about limits:</b> no exercise grows chin bone. If it bothers you long-term, a consultation with an orthodontist, maxillofacial surgeon or facial plastic surgeon will show options (from fillers to genioplasty), including whether you need one at all.");
+  }
+  return `<ul>${t.map(x => `<li>${x}</li>`).join("")}</ul>`;
+}
+
+function chinCardHTML(m, minor) {
+  const hint = m.chinRatio < 1.7 || m.thirds < 0.85;
+  const front = hint
+    ? "From the front, your lower face looks a bit short, which can go with a chin that sits back. Only a side view can really tell."
+    : "Nothing in the front view suggests a short chin, but projection can only be judged from the side.";
+  return `<h2>Chin check</h2>
+  <p>${front}</p>
+  <p class="muted">Take or upload a photo from the side (profile). Then tap three points on it and I'll measure how far forward your chin sits.</p>
+  <div class="pf-labels choices" role="radiogroup" aria-label="Which way are you facing?">
+    <label><input type="radio" name="facing" value="right" checked><span>Facing right</span></label>
+    <label><input type="radio" name="facing" value="left"><span>Facing left</span></label>
+  </div>
+  <div class="row">
+    <button class="btn primary" id="pf-camera" type="button">Take a side photo</button>
+    <button class="btn" id="pf-upload" type="button">Upload side photo</button>
+  </div>
+  <input id="pf-file-camera" type="file" accept="image/*" capture="user" hidden>
+  <input id="pf-file-upload" type="file" accept="image/*" hidden>
+  <p id="pf-err" class="err" role="alert"></p>
+  <div id="pf-wrap" hidden>
+    <p id="pf-step" class="result-big" style="font-size:1rem"></p>
+    <canvas id="pf-canvas"></canvas>
+    <div class="row"><button class="btn small" id="pf-undo" type="button">Undo last point</button><button class="btn small" id="pf-reset" type="button">Start over</button></div>
+  </div>
+  <div id="pf-result"></div>`;
+}
+
+function initProfile(minor) {
+  const cv = $("#pf-canvas"), ctx = cv.getContext("2d");
+  const labels = ["1 \u00b7 Tap the glabella (the smooth spot between your eyebrows)",
+    "2 \u00b7 Tap the subnasale (where your nose meets your upper lip)",
+    "3 \u00b7 Tap the tip of your chin (its most forward point)"];
+  let base = null, pts = [];
+
+  const facing = () => $("input[name=facing]:checked").value;
+  const redraw = () => {
+    ctx.drawImage(base, 0, 0);
+    const r = Math.max(5, cv.width / 70);
+    pts.forEach((p, i) => {
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fillStyle = "#7c9cff"; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.font = `bold ${Math.round(r * 2)}px system-ui`; ctx.fillText(String(i + 1), p.x + r + 4, p.y + r / 2);
+    });
+    if (pts.length > 1) {
+      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+      pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+      ctx.strokeStyle = "rgba(124,156,255,.8)"; ctx.lineWidth = 3; ctx.stroke();
+    }
+    $("#pf-step").textContent = pts.length < 3 ? labels[pts.length] : "Done. Your result is below.";
+  };
+
+  async function pick(file) {
+    if (!file) return;
+    $("#pf-err").textContent = "";
+    try {
+      base = toCanvas(await loadImage(file), 900);
+      cv.width = base.width; cv.height = base.height;
+      pts = []; $("#pf-result").innerHTML = "";
+      $("#pf-wrap").hidden = false;
+      redraw();
+      $("#pf-wrap").scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch (e) { $("#pf-err").textContent = e.user ? e.message : "Couldn't open that image."; }
+  }
+  for (const [btn, input] of [["#pf-camera", "#pf-file-camera"], ["#pf-upload", "#pf-file-upload"]]) {
+    $(btn).addEventListener("click", () => $(input).click());
+    $(input).addEventListener("change", e => { pick(e.target.files[0]); e.target.value = ""; });
+  }
+
+  cv.addEventListener("pointerdown", e => {
+    if (!base || pts.length >= 3) return;
+    const r = cv.getBoundingClientRect();
+    pts.push({ x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height });
+    redraw();
+    if (pts.length === 3) finish();
+  });
+  $("#pf-undo").addEventListener("click", () => { pts.pop(); $("#pf-result").innerHTML = ""; if (base) redraw(); });
+  $("#pf-reset").addEventListener("click", () => { pts = []; $("#pf-result").innerHTML = ""; if (base) redraw(); });
+
+  function finish() {
+    const [G, S, P] = pts;
+    const ux = P.x - G.x, uy = P.y - G.y, len = Math.hypot(ux, uy) || 1;
+    const f = facing() === "right" ? { x: 1, y: 0 } : { x: -1, y: 0 };
+    let nx = -uy / len, ny = ux / len;
+    if (nx * f.x + ny * f.y < 0) { nx = -nx; ny = -ny; }
+    const off = (S.x - G.x) * nx + (S.y - G.y) * ny;
+    const v1 = { x: G.x - S.x, y: G.y - S.y }, v2 = { x: P.x - S.x, y: P.y - S.y };
+    const cos = (v1.x * v2.x + v1.y * v2.y) / ((Math.hypot(v1.x, v1.y) * Math.hypot(v2.x, v2.y)) || 1);
+    const ang = Math.acos(clamp(cos, -1, 1)) * 180 / Math.PI;
+    const conv = (off >= 0 ? 1 : -1) * (180 - ang);
+
+    let level, head, blurb;
+    if (conv < 6) { level = "strong"; head = "Strong, forward chin"; blurb = "Your chin projects well. Keep your posture upright so it stays that way."; }
+    else if (conv <= 16) { level = "balanced"; head = "Balanced chin projection"; blurb = "Your profile sits in the typical range. Nothing to fix here."; }
+    else if (conv <= 22) { level = "mild"; head = "Slightly recessed chin"; blurb = "Your chin sits a bit behind the ideal line, which is common and often barely noticeable in real life."; }
+    else { level = "recessed"; head = "Recessed chin"; blurb = "Your chin sits clearly behind the ideal line in this photo."; }
+
+    $("#pf-result").innerHTML = `<div class="tipbox"><p class="result-big">${head}</p>
+      <p>Profile convexity \u2248 ${conv.toFixed(0)}\u00b0 (typical range about 6\u201316\u00b0). ${blurb}</p>
+      <p class="muted">This is a rough estimate: it depends on where you tapped, your head position and your nose shape.</p></div>
+      ${chinTips(level, minor)}`;
+  }
+}
+
+/* ---------- Rendering ---------- */
+function pill(st) { return { strength: ["Strength", "good"], neutral: ["Neutral", "mid"], improve: ["Room to improve", "warn"] }[st]; }
+
+function findingCard(it) {
+  const [label, cls] = pill(it.status);
+  return `<article class="card"><div class="fh"><h3>${it.title}</h3><span class="pill ${cls}">${label}</span></div>
+    <p class="val">${it.value}</p><p>${it.text}</p>
+    ${it.tips && it.tips.length ? `<ul>${it.tips.map(t => `<li>${t}</li>`).join("")}</ul>` : ""}</article>`;
+}
+
+function drawPreview(src, lm) {
+  const s = Math.min(1, 520 / src.width);
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(src.width * s); cv.height = Math.round(src.height * s);
+  const ctx = cv.getContext("2d");
+  ctx.drawImage(src, 0, 0, cv.width, cv.height);
+  const r = Math.max(2.5, cv.width / 150);
+  ctx.strokeStyle = "rgba(124,156,255,.7)"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(lm[10].x * cv.width, lm[10].y * cv.height); ctx.lineTo(lm[152].x * cv.width, lm[152].y * cv.height); ctx.stroke();
+  ctx.fillStyle = "#7c9cff";
+  [10, 9, 2, 13, 152, 234, 454, 172, 397, 33, 133, 362, 263].forEach(i => {
+    ctx.beginPath(); ctx.arc(lm[i].x * cv.width, lm[i].y * cv.height, r, 0, 7); ctx.fill();
+  });
+  return cv;
+}
+
+function render(m, srcCanvas, lm) {
+  const { age, minor, acne } = state;
+  $("#age-note").innerHTML = minor
+    ? `<p class="muted">You're still growing, and your face will keep changing into your early twenties, so don't judge yourself by one photo. The advice below sticks to skin, sleep, fitness, grooming and posture.</p>` : "";
+
+  $("#preview").replaceChildren(drawPreview(srcCanvas, lm));
+
+  const warns = [];
+  if (m.yaw < 0.82) warns.push("Your head looks turned a little, which affects symmetry and width readings. Retake it facing the camera straight on.");
+  if (m.rollDeg > 15) warns.push("Your head is tilted. I corrected for it, but a level photo is more reliable.");
+  $("#photo-warn").innerHTML = warns.length ? `<div class="tipbox">${warns.join("<br>")}</div>` : "";
+
+  const items = buildFindings(m, minor);
+
+  // priorities
+  const pr = [];
+  if (acne === "severe") pr.push("See a doctor or dermatologist about your acne.");
+  else if (acne === "moderate") pr.push("Start a consistent acne routine (benzoyl peroxide and/or adapalene, plus SPF).");
+  items.filter(i => i.priority).forEach(i => pr.push(i.priority));
+  if (m.chinRatio < 1.7 || m.thirds < 0.85) pr.push("Do the side-profile chin check below.");
+  const filler = ["Sleep 7\u201310 hours and wear SPF every day.", "Train strength 2\u20134 times a week and fix your posture.", "Get a haircut that suits your face and tidy your brows."];
+  for (const f of filler) if (pr.length < 3) pr.push(f);
+  $("#priorities").innerHTML = `<h2>Your top priorities</h2><ol>${pr.slice(0, 4).map(p => `<li>${p}</li>`).join("")}</ol>`;
+
+  $("#findings").innerHTML = items.map(findingCard).join("");
+  $("#chin-card").innerHTML = chinCardHTML(m, minor);
+  $("#skin-card").innerHTML = acneCard(acne, minor);
+  $("#foundations").innerHTML = foundations(age, minor);
+  $("#avoid").innerHTML = avoidCard();
+  initProfile(minor);
+  show("step-results");
+}
+
+/* ---------- Flow ---------- */
+$("#age-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const age = parseInt($("#age").value, 10);
+  const err = $("#age-err"); err.textContent = "";
+  if (!Number.isFinite(age) || age < 5 || age > 110) { err.textContent = "Please enter a valid age."; return; }
+  if (age < 13) { err.textContent = "Sorry, this tool is for people aged 13 and over."; return; }
+  state.age = age; state.minor = age < 18;
+  show("step-photo");
+  getLandmarker().catch(() => {}); // preload the model while they pick a photo
+});
+
+async function handleFile(file) {
+  if (!file) return;
+  state.acne = ($("input[name=acne]:checked") || { value: "none" }).value;
+  $("#photo-err").textContent = "";
+  show("step-loading");
+  const status = t => { $("#load-status").textContent = t; };
+  try {
+    status("Opening your photo\u2026");
+    const canvas = toCanvas(await loadImage(file));
+    status("Loading the face model (first time takes a few seconds)\u2026");
+    const lmk = await getLandmarker();
+    status("Measuring your face\u2026");
+    const res = lmk.detect(canvas);
+    if (!res.faceLandmarks || !res.faceLandmarks.length) throw userError("I couldn't find a face. Try a clear, front-facing photo in good light.");
+    const lm = res.faceLandmarks[0];
+    render(measure(lm, canvas.width, canvas.height), canvas, lm);
+  } catch (err) {
+    console.error(err);
+    show("step-photo");
+    $("#photo-err").textContent = err.user ? err.message : "The analysis couldn't load. Check your internet connection and try again.";
+  }
+}
+
+for (const [btn, input] of [["#btn-camera", "#file-camera"], ["#btn-upload", "#file-upload"]]) {
+  $(btn).addEventListener("click", () => $(input).click());
+  $(input).addEventListener("change", e => { handleFile(e.target.files[0]); e.target.value = ""; });
+}
+$("#restart").addEventListener("click", () => show("step-photo"));
+</script>
+</body>
+</html>
