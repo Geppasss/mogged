@@ -1,0 +1,1653 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GlowUp Lab – free face analysis</title>
+<meta name="description" content="Free, private face analysis that runs in your browser. Face, side profile, skin, training and food guidance.">
+<style>
+:root{--bg:#0b0d12;--card:#141824;--card2:#1b2132;--text:#eef1f7;--muted:#98a2b8;--line:#262d42;--accent:#7c9cff;--accent2:#b784ff;--good:#4ade80;--mid:#fbbf24;--warn:#fb7185}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{color-scheme:dark}
+body{margin:0;min-height:100vh;color:var(--text);background:radial-gradient(1100px 560px at 50% -220px,#1d2550 0%,var(--bg) 62%) no-repeat,var(--bg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{max-width:720px;margin:0 auto;padding:20px 16px 40px}
+#app.has-nav{padding-bottom:110px}
+.top{text-align:center;margin:8px 0 22px}
+h1{margin:0;font-size:2rem;letter-spacing:-.02em;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin:6px 0 0;color:var(--muted)}
+h2{margin:0 0 8px;font-size:1.25rem}
+h3{margin:0;font-size:1.05rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 14px}
+.muted{color:var(--muted)}
+.small{font-size:.88rem}
+.err{color:var(--warn);min-height:1.2em;margin:8px 0 0}
+label{display:block;font-weight:600;margin:12px 0 6px}
+input[type=text],input[type=password],input[type=number],input[type=search]{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:13px 18px;font:inherit;font-weight:650;cursor:pointer;color:var(--text);background:var(--card2);border:1px solid var(--line)}
+.btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#0b0d12;border:0}
+.btn.danger{color:var(--warn);border-color:#5b2a35}
+.btn.block{width:100%;margin-top:14px}
+.btn.sm{padding:9px 12px;font-size:.9rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.row .btn{flex:1 1 150px}
+fieldset{border:0;margin:14px 0 0;padding:0}
+legend{font-weight:650;margin-bottom:8px}
+.choices label{display:block;margin:0 0 8px;font-weight:500;position:relative}
+.choices input{position:absolute;opacity:0;pointer-events:none}
+.choices span{display:block;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2)}
+.choices input:checked+span{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;background:#1a2342}
+.choices input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.inline{display:flex;gap:8px;flex-wrap:wrap}
+.inline label{margin:0;flex:1 1 auto}
+.inline span{text-align:center;padding:10px 12px}
+.tipbox{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--card2);color:var(--muted);font-size:.93rem}
+.tipbox b{color:var(--text)}
+.spin{width:42px;height:42px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--accent);animation:sp 1s linear infinite;margin:20px auto 12px}
+@keyframes sp{to{transform:rotate(360deg)}}
+#v-busy{text-align:center}
+canvas{max-width:100%;height:auto;border-radius:12px;display:block;margin:10px auto 0}
+canvas.drag{touch-action:none;cursor:crosshair}
+.fh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pill{font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill.good{background:rgba(74,222,128,.15);color:var(--good)}
+.pill.mid{background:rgba(251,191,36,.15);color:var(--mid)}
+.pill.warn{background:rgba(251,113,133,.15);color:var(--warn)}
+.val{margin:6px 0;color:var(--muted);font-size:.9rem}
+.card p{margin:8px 0}
+.card ul,.card ol{margin:8px 0 0;padding-left:20px}
+.card li{margin:5px 0}
+.notice{border-color:#3a3f66;background:#171c33}
+.warnbox{border-color:#5b3a2a;background:#2a1d17;color:#f5d0b5}
+.result-big{font-size:1.3rem;font-weight:750;margin:4px 0}
+.seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:6px}
+.seg button{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-weight:650;padding:10px;border-radius:9px;cursor:pointer}
+.seg button.on{background:var(--card);color:var(--text)}
+.bar{display:flex;align-items:center;gap:10px;margin:0 0 16px}
+.bar strong{font-size:1.15rem;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.bar .who{margin-left:auto;color:var(--muted);font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40vw}
+#nav{position:fixed;left:0;right:0;bottom:0;display:flex;overflow-x:auto;background:rgba(20,24,36,.97);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5;backdrop-filter:blur(8px)}
+#nav button{flex:1 0 auto;min-width:62px;border:0;background:none;color:var(--muted);font:inherit;font-size:.72rem;padding:6px 4px;cursor:pointer;border-radius:10px}
+#nav button span{display:block;font-size:1.25rem;line-height:1.2}
+#nav button.on{color:var(--text);background:var(--card2)}
+.page{animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;color:var(--text);font:inherit;cursor:pointer}
+.tile b{display:block;margin-bottom:2px}
+.tile small{color:var(--muted)}
+.check{display:flex;gap:10px;align-items:flex-start;margin:0;padding:8px 0;font-weight:500;cursor:pointer}
+.check input{margin-top:5px;width:18px;height:18px;accent-color:var(--accent)}
+.bar-prog{height:8px;border-radius:99px;background:var(--card2);overflow:hidden;margin:8px 0 6px}
+.bar-prog i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+details{border-top:1px solid var(--line);padding:10px 0}
+details:first-of-type{border-top:0}
+summary{cursor:pointer;font-weight:650}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:10px}
+.gallery figure{margin:0;background:var(--card2);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.gallery img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block}
+.gallery figcaption{padding:8px;font-size:.82rem;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.gallery button{border:0;background:none;color:var(--warn);cursor:pointer;font:inherit;font-size:.82rem}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chip{border:1px solid var(--line);background:var(--card2);color:var(--text);padding:8px 12px;border-radius:999px;font:inherit;font-size:.9rem;cursor:pointer}
+.chip.on{border-color:var(--accent);background:#1a2342}
+.sugg{display:flex;flex-direction:column;margin-top:8px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sugg button{text-align:left;border:0;border-bottom:1px solid var(--line);background:var(--card2);color:var(--text);padding:11px 14px;font:inherit;cursor:pointer}
+.sugg button:last-child{border-bottom:0}
+.verdict{border-radius:14px;padding:14px;margin-top:12px;border:1px solid var(--line);background:var(--card2)}
+.verdict.great{border-color:#25603f}
+.verdict.ok{border-color:#6b5a1f}
+.verdict.treat{border-color:#6a2c39}
+.thumb{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:10px}
+.fig{width:100%;max-height:250px;display:block;margin:6px auto;background:var(--card2);border-radius:12px}
+.fig line{stroke:var(--text);stroke-linecap:round}
+.fig .floor{stroke:var(--line);stroke-width:3}
+.fig .far line{stroke:var(--muted);opacity:.75}
+.fig .prop{stroke:var(--accent2)}
+.fig .propf{fill:var(--accent2);opacity:.55}
+.fig .band{stroke:var(--accent);stroke-width:2;stroke-dasharray:4 3}
+.fig .head{fill:var(--card2);stroke:var(--text);stroke-width:3}
+.fig .db{fill:var(--accent);stroke:#fff;stroke-width:1.5}
+.frames{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ex{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding:8px 0}
+.ex:first-of-type{border-top:0}
+.ex>input{margin-top:6px;width:20px;height:20px;accent-color:var(--accent);flex:none}
+.ex details{flex:1;border:0;padding:0;min-width:0}
+.ex summary{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.rx{color:var(--muted);font-size:.88rem;white-space:nowrap}
+.exb{padding:8px 0 4px}
+.vid{display:inline-block;margin-top:6px;color:var(--accent);font-weight:600}
+details.grp{border-top:1px solid var(--line);padding:10px 0}
+details.grp>summary h3{font-size:1.05rem}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:10px 0}
+.week div{text-align:center;padding:6px 0;border-radius:10px;background:var(--card2);font-size:.75rem;color:var(--muted)}
+.week div b{display:block;color:var(--muted);font-size:.95rem}
+.week .on b{color:var(--accent)}
+.week .today{outline:2px solid var(--accent)}
+.flag{margin:10px 0 0;padding:10px;border-radius:10px;border:1px solid #5b3a2a;background:#2a1d17;color:#f5d0b5}
+.verdict .pill{white-space:normal;text-align:right}
+footer{margin-top:26px;color:var(--muted);font-size:.85rem}
+footer p{margin:8px 0}
+</style>
+</head>
+<body>
+<div id="app">
+
+<section id="v-auth" class="view">
+  <header class="top">
+    <h1>GlowUp Lab</h1>
+    <p class="sub">Free face analysis with a personal improvement plan.<br>Everything stays on your device.</p>
+  </header>
+  <div class="card">
+    <div class="seg" role="tablist">
+      <button type="button" data-t="signup" class="on">Create account</button>
+      <button type="button" data-t="login">Log in</button>
+    </div>
+    <form id="f-signup" novalidate>
+      <label for="su-name">Username</label>
+      <input id="su-name" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="3–20 letters, numbers, . _ -">
+      <label for="su-age">Age</label>
+      <input id="su-age" type="number" inputmode="numeric" min="13" max="110" placeholder="e.g. 19">
+      <label for="su-pw">Password</label>
+      <input id="su-pw" type="password" autocomplete="new-password" placeholder="At least 6 characters">
+      <label for="su-pw2">Repeat password</label>
+      <input id="su-pw2" type="password" autocomplete="new-password">
+      <p class="err" id="su-err" role="alert"></p>
+      <button class="btn primary block" type="submit">Create account</button>
+    </form>
+    <form id="f-login" novalidate hidden>
+      <label for="li-name">Username</label>
+      <input id="li-name" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
+      <label for="li-pw">Password</label>
+      <input id="li-pw" type="password" autocomplete="current-password">
+      <p class="err" id="li-err" role="alert"></p>
+      <button class="btn primary block" type="submit">Log in</button>
+    </form>
+    <div class="tipbox"><b>How accounts work here:</b> there's no server. Your account and photos are saved only in this browser, on this device, encrypted with your password. Nothing is ever uploaded or shared. That also means nobody can reset a forgotten password, and clearing your browser data deletes your account.</div>
+  </div>
+  <footer><p>This is general information and fun, not medical advice. For skin problems or health concerns, see a doctor or dermatologist.</p></footer>
+</section>
+
+<section id="v-setup" class="view" hidden></section>
+
+<section id="v-busy" class="view card" hidden>
+  <div class="spin" aria-hidden="true"></div>
+  <p id="busy-msg" class="muted" role="status">Loading…</p>
+</section>
+
+<section id="v-main" class="view" hidden>
+  <div class="bar"><strong>GlowUp Lab</strong><span class="who" id="who"></span><button class="btn sm" id="logout" type="button">Log out</button></div>
+  <div id="page" class="page"></div>
+  <footer>
+    <p>Photos and results stay on this device, encrypted. This is general information, not medical advice.</p>
+    <p>If you notice you're thinking about your looks or food a lot, or it makes you feel bad, that's common and worth talking about with someone you trust or a health professional.</p>
+  </footer>
+</section>
+
+</div>
+
+<nav id="nav" hidden aria-label="Sections">
+  <button data-tab="home"><span>🏠</span>Home</button>
+  <button data-tab="face"><span>🙂</span>Face</button>
+  <button data-tab="side"><span>🪞</span>Side</button>
+  <button data-tab="skin"><span>🧴</span>Skin</button>
+  <button data-tab="train"><span>💪</span>Train</button>
+  <button data-tab="food"><span>🥗</span>Food</button>
+  <button data-tab="photos"><span>👤</span>Me</button>
+</nav>
+
+<script type="module">
+const VER = "0.10.14";
+const CDN = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}`;
+const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+const TF_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2";
+const CLIP = "Xenova/clip-vit-base-patch32";
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const userError = msg => Object.assign(new Error(msg), { user: true });
+const S = { user: null, key: null, profile: null, photos: [], urls: new Map(), tab: "home", lmP: null, foodP: null };
+const minor = () => S.profile.age < 18;
+
+/* ================= Views ================= */
+function view(id) {
+  $$(".view").forEach(v => { v.hidden = v.id !== id; });
+  const main = id === "v-main";
+  $("#nav").hidden = !main;
+  $("#app").classList.toggle("has-nav", main);
+  window.scrollTo(0, 0);
+}
+function busy(msg) { $("#busy-msg").textContent = msg; view("v-busy"); }
+
+/* ================= Storage (IndexedDB) ================= */
+let dbp = null;
+function idb() {
+  if (!dbp) dbp = new Promise((res, rej) => {
+    const r = indexedDB.open("glowup", 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      d.createObjectStore("users", { keyPath: "name" });
+      d.createObjectStore("photos", { keyPath: "id" }).createIndex("user", "user");
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  return dbp;
+}
+async function tx(store, mode, fn) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const t = db.transaction(store, mode);
+    const r = fn(t.objectStore(store));
+    t.oncomplete = () => res(r && r.result);
+    t.onerror = t.onabort = () => rej(t.error);
+  });
+}
+
+/* ================= Crypto ================= */
+const enc = new TextEncoder(), dec = new TextDecoder();
+async function deriveKey(pw, salt) {
+  const base = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 200000, hash: "SHA-256" }, base,
+    { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function seal(key, bytes) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  return { iv, data: await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, bytes) };
+}
+const unseal = (key, iv, data) => crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data);
+
+/* ================= Accounts ================= */
+const newProfile = age => ({ age, acne: "none", goal: "health", m: null, lm: null, side: null, check: null, setup: false, created: Date.now() });
+
+async function startSession(name, key, profile) {
+  S.user = name; S.key = key; S.profile = profile;
+  const rows = await tx("photos", "readonly", s => s.index("user").getAll(name));
+  S.photos = rows.map(({ id, kind, ts }) => ({ id, kind, ts })).sort((a, b) => b.ts - a.ts);
+}
+async function signup(name, pw, age) {
+  if (await tx("users", "readonly", s => s.get(name))) throw userError("That username is already taken on this device.");
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await deriveKey(pw, salt);
+  const profile = newProfile(age);
+  const { iv, data } = await seal(key, enc.encode(JSON.stringify(profile)));
+  await tx("users", "readwrite", s => s.put({ name, salt, iv, data, v: 1 }));
+  await startSession(name, key, profile);
+}
+async function login(name, pw) {
+  const bad = userError("Wrong username or password.");
+  const rec = await tx("users", "readonly", s => s.get(name));
+  if (!rec) throw bad;
+  const key = await deriveKey(pw, rec.salt);
+  let profile;
+  try { profile = JSON.parse(dec.decode(await unseal(key, rec.iv, rec.data))); } catch { throw bad; }
+  await startSession(name, key, profile);
+}
+async function saveProfile() {
+  const rec = await tx("users", "readonly", s => s.get(S.user));
+  const { iv, data } = await seal(S.key, enc.encode(JSON.stringify(S.profile)));
+  rec.iv = iv; rec.data = data;
+  await tx("users", "readwrite", s => s.put(rec));
+}
+function logout() {
+  S.urls.forEach(u => URL.revokeObjectURL(u));
+  Object.assign(S, { user: null, key: null, profile: null, photos: [], tab: "home" });
+  S.urls = new Map();
+  $("#f-login").reset(); $("#f-signup").reset();
+  $("#li-err").textContent = ""; $("#su-err").textContent = "";
+  view("v-auth");
+  setAuthTab("login");
+}
+async function deleteAccount() {
+  const ids = S.photos.map(p => p.id), name = S.user;
+  await tx("photos", "readwrite", s => { ids.forEach(id => s.delete(id)); });
+  await tx("users", "readwrite", s => s.delete(name));
+  logout();
+}
+
+/* ================= Photos ================= */
+async function addPhoto(kind, blob) {
+  const id = crypto.randomUUID(), ts = Date.now();
+  const { iv, data } = await seal(S.key, await blob.arrayBuffer());
+  await tx("photos", "readwrite", s => s.put({ id, user: S.user, kind, ts, iv, data }));
+  S.photos.unshift({ id, kind, ts });
+  return id;
+}
+async function photoURL(id) {
+  if (S.urls.has(id)) return S.urls.get(id);
+  const rec = await tx("photos", "readonly", s => s.get(id));
+  const url = URL.createObjectURL(new Blob([await unseal(S.key, rec.iv, rec.data)], { type: "image/jpeg" }));
+  S.urls.set(id, url);
+  return url;
+}
+async function removePhoto(id) {
+  await tx("photos", "readwrite", s => s.delete(id));
+  const u = S.urls.get(id); if (u) URL.revokeObjectURL(u);
+  S.urls.delete(id);
+  S.photos = S.photos.filter(p => p.id !== id);
+  if (!S.photos.some(p => p.kind === "front")) { S.profile.m = null; S.profile.lm = null; }
+  if (!S.photos.some(p => p.kind === "side")) S.profile.side = null;
+  await saveProfile();
+}
+const latest = kind => S.photos.find(p => p.kind === kind);
+function loadEl(url) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; }); }
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => reject(userError("I couldn't read that image. Try a JPG or PNG."));
+    img.src = url;
+  });
+}
+function toCanvas(img, maxSide = 1024) {
+  const s = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+const toBlob = (c, q = 0.86) => new Promise(r => c.toBlob(r, "image/jpeg", q));
+
+/* ================= Face model (MediaPipe, in the browser) ================= */
+function getLandmarker() {
+  if (!S.lmP) {
+    S.lmP = (async () => {
+      const mod = await import(`${CDN}/vision_bundle.mjs`);
+      const api = mod.FaceLandmarker ? mod : mod.default;
+      const fileset = await api.FilesetResolver.forVisionTasks(`${CDN}/wasm`);
+      const make = delegate => api.FaceLandmarker.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: MODEL_URL, delegate }, runningMode: "IMAGE", numFaces: 1
+      });
+      try { return await make("GPU"); } catch (e) { return await make("CPU"); }
+    })().catch(e => { S.lmP = null; throw e; });
+  }
+  return S.lmP;
+}
+
+/* ================= Front-face measurements ================= */
+const KEY = [10, 9, 2, 13, 152, 234, 454, 172, 397, 33, 133, 362, 263];
+
+function measure(lm, W, H) {
+  let P = lm.map(p => ({ x: p.x * W, y: p.y * H }));
+  const roll = Math.atan2(P[263].y - P[33].y, P[263].x - P[33].x);
+  const c = Math.cos(roll), s = Math.sin(roll);
+  P = P.map(p => ({ x: p.x * c + p.y * s, y: -p.x * s + p.y * c }));
+  const d = (a, b) => Math.hypot(P[a].x - P[b].x, P[a].y - P[b].y);
+  const faceW = d(234, 454), faceH = d(10, 152);
+  const mid = Math.abs(P[2].y - P[9].y), low = Math.abs(P[152].y - P[2].y);
+  const upperLip = Math.abs(P[13].y - P[2].y), lowerFace = Math.abs(P[152].y - P[13].y);
+  const eyeW = (d(33, 133) + d(362, 263)) / 2;
+  const tiltR = Math.atan2(P[133].y - P[33].y, Math.abs(P[33].x - P[133].x));
+  const tiltL = Math.atan2(P[362].y - P[263].y, Math.abs(P[263].x - P[362].x));
+  const midX = (P[10].x + P[9].x + P[2].x + P[152].x) / 4;
+  const pairs = [[33, 263], [133, 362], [234, 454], [172, 397], [61, 291], [129, 358], [105, 334]];
+  let asym = 0;
+  for (const [l, r] of pairs) {
+    const dl = Math.abs(P[l].x - midX), dr = Math.abs(P[r].x - midX);
+    asym += Math.abs(dl - dr) / ((dl + dr) / 2);
+  }
+  asym /= pairs.length;
+  const yl = Math.abs(P[1].x - P[234].x), yr = Math.abs(P[454].x - P[1].x);
+  return {
+    lw: faceH / faceW, thirds: low / mid, chinRatio: lowerFace / upperLip, jaw: d(172, 397) / faceW,
+    eyeGap: d(133, 362) / eyeW, tilt: ((tiltR + tiltL) / 2) * 180 / Math.PI, asym: asym * 100,
+    yaw: Math.min(yl, yr) / Math.max(yl, yr), rollDeg: Math.abs(roll * 180 / Math.PI)
+  };
+}
+
+async function analyzeFront(file) {
+  const canvas = toCanvas(await loadImage(file));
+  const lmk = await getLandmarker();
+  const res = lmk.detect(canvas);
+  if (!res.faceLandmarks || !res.faceLandmarks.length) throw userError("I couldn't find a face. Try a clear, front-facing photo in good light.");
+  const lm = res.faceLandmarks[0];
+  return { m: measure(lm, canvas.width, canvas.height), pts: KEY.map(i => [lm[i].x, lm[i].y]), blob: await toBlob(canvas, 0.88) };
+}
+async function submitFront(file) {
+  busy("Loading the face model (first time takes a few seconds)…");
+  const a = await analyzeFront(file);
+  busy("Saving…");
+  await addPhoto("front", a.blob);
+  S.profile.m = a.m; S.profile.lm = a.pts;
+  await saveProfile();
+}
+
+/* ================= Advice engine ================= */
+function buildFindings(m, mn) {
+  const items = [];
+  { const r = m.lw; let st = "neutral", text, tips;
+    if (r < 1.2) { text = "Your face reads a little wider or rounder."; tips = ["Hair with some height on top (textured quiff, longer top) and shorter sides adds length.", "Angular or rectangular glasses balance soft curves.", "If you wear stubble or a beard, keep the cheeks shorter and the chin a bit longer."]; }
+    else if (r > 1.38) { text = "Your face reads a little longer."; tips = ["Avoid piling height on top. A fringe or a textured, medium-length cut shortens the look.", "Round or square glasses with some depth balance length.", "Stubble or a beard that's fuller on the sides than on the chin keeps proportions even."]; }
+    else { st = "strength"; text = "Well-balanced proportions. Most hairstyles and glasses shapes will suit you."; tips = ["Pick styles by your hair type and taste rather than trying to “correct” your shape."]; }
+    items.push({ title: "Face shape", value: `Length ÷ width ≈ ${r.toFixed(2)}`, status: st, text, tips }); }
+  { const r = m.thirds; let st = "strength", text, tips = [], priority = null;
+    if (r >= 0.85 && r <= 1.15) text = "The middle and lower parts of your face are nicely balanced.";
+    else if (r < 0.85) { st = "improve"; text = "Your lower third looks a bit short compared with the middle third."; tips = ["Keep facial hair a little longer on the chin than on the cheeks to add visual length.", "Fix posture and do chin tucks (see Train): a forward head makes the lower face look shorter.", "Check your chin from the side in the Side tab."]; priority = "Add visual length to the lower face and check your chin in the Side tab."; }
+    else { st = "neutral"; text = "Your lower third is a bit longer than the middle third."; tips = ["Keep chin hair short or go clean-shaven on the chin; fuller cheeks and sideburns balance it.", "Hairstyles with some volume or a fringe balance a longer lower face.", "Taller or deeper glasses frames help too."]; }
+    items.push({ title: "Facial thirds", value: `Lower ÷ middle third ≈ ${r.toFixed(2)} (about 1.0 is balanced)`, status: st, text, tips, priority }); }
+  { const r = m.jaw; let st = "strength", text, tips = [], priority = null;
+    if (r < 0.74) { st = "improve"; text = "Your jaw looks a little narrower than your cheekbones, so your jawline may read softer.";
+      tips = [mn ? "Strength training, good sleep and balanced eating shape a growing body best. No dieting." : "Leaner usually means a sharper jawline: a gradual, modest calorie deficit with strength training works better than crash diets.", "Posture and chin tucks matter, since a forward head hides the jawline.", "A well-kept stubble or short beard with a clean neckline defines the jaw.", "Gentle neck training frames the jaw (see Train). Skip jaw gadgets and extreme chewing."];
+      priority = "Define your jawline (strength training, posture, grooming)."; }
+    else if (r > 0.88) { text = "A strong, wide jaw relative to your cheekbones. That's a real asset."; tips = ["Keep the sides and neckline clean so the jaw stays the focus."]; }
+    else { text = "Good balance between jaw and cheekbones."; tips = ["Keep your posture upright and stay active to keep the jawline visible."]; }
+    items.push({ title: "Jawline", value: `Jaw ÷ cheekbone width ≈ ${r.toFixed(2)}`, status: st, text, tips, priority }); }
+  { const r = m.eyeGap; let st = "strength", text, tips = [];
+    if (r < 0.9) { st = "neutral"; text = "Your eyes sit a little close together."; tips = ["Tidy the inner brow edges so there's a clear gap between brows.", "Glasses with a lighter, thinner bridge open up the area."]; }
+    else if (r > 1.1) { st = "neutral"; text = "Your eyes sit a little wide apart."; tips = ["Keep brows full towards the inner corners.", "Glasses with a slightly darker or more prominent bridge bring the eyes closer visually."]; }
+    else text = "Eye spacing is right in the classic range (about one eye-width apart).";
+    items.push({ title: "Eye spacing", value: `Gap ÷ eye width ≈ ${r.toFixed(2)} (about 1.0 is typical)`, status: st, text, tips }); }
+  { const t = m.tilt; let st = "neutral", text, tips = [];
+    if (t >= 3) { st = "strength"; text = "Your outer eye corners tilt upward slightly, which tends to look alert and open."; }
+    else if (t >= -2) text = "Your eyes sit close to level, a neutral tilt.";
+    else { text = "Your outer eye corners tilt slightly downward."; tips = ["A brow shaped with a gentle lift at the tail changes the whole eye area.", "Good sleep and sunscreen around the eyes keep them looking open and fresh.", "Photos from slightly above eye level and a relaxed face show the eyes best."]; }
+    items.push({ title: "Eye tilt", value: `Canthal tilt ≈ ${t.toFixed(1)}° (sensitive to camera angle)`, status: st, text, tips }); }
+  { const a = m.asym; let st = "strength", text, tips = [], priority = null;
+    if (a < 3.5) text = "Your face is very symmetrical in this photo.";
+    else if (a < 6) { st = "neutral"; text = "Normal amount of asymmetry. Every face has some."; tips = ["Chew on both sides and sleep on your back when you can to avoid favouring one side."]; }
+    else { st = "improve"; text = "This photo shows noticeable asymmetry, though head turns and expressions can exaggerate it."; tips = ["Retake the photo facing the camera straight on with a relaxed face and see if it changes.", "A hair parting on the side that balances the face and well-groomed brows help a lot.", "Chew on both sides and avoid sleeping on the same cheek every night."]; priority = "Retake a straighter front photo; then balance with hair and brow grooming."; }
+    items.push({ title: "Symmetry", value: `Average asymmetry ≈ ${a.toFixed(1)}%`, status: st, text, tips, priority }); }
+  return items;
+}
+
+const ACNE = {
+  none: { title: "Skin: keep it clear", text: "Nice. Prevention is simple.", tips: ["Gentle cleanser morning and night, then a light moisturiser.", "Sunscreen SPF 30+ every morning: it prevents dark spots and early ageing.", "Wash pillowcases weekly and wipe your phone screen."] },
+  mild: { title: "Skin: occasional pimples", text: "A simple routine is usually enough. Give it 8–12 weeks before judging.", tips: ["Gentle cleanser twice a day, no harsh scrubs, and don't over-wash.", "Spot-treat with benzoyl peroxide 2.5–5% or salicylic acid 0.5–2%.", "Use a light, oil-free (“non-comedogenic”) moisturiser and SPF 30+ daily.", "Don't pick or squeeze: it causes marks and scars.", "Shower after sweating, wash pillowcases weekly, keep hair products off your forehead."] },
+  moderate: { title: "Skin: regular breakouts", text: "Time to use proven ingredients consistently. Most people improve in 8–12 weeks.", tips: ["Morning: gentle cleanser, benzoyl peroxide 2.5–5% on breakout-prone areas, moisturiser, SPF 30+.", "Night: gentle cleanser, then a retinoid such as adapalene 0.1% (a pea-sized amount for the whole face), starting 2–3 nights a week. Mild dryness in the first weeks is normal. Availability without a prescription depends on your country, so ask a pharmacist. Avoid retinoids in pregnancy.", "Don't pile on many actives at once; add one new product at a time.", "Skip alcohol toners, scrubs and toothpaste on spots.", "If there's no clear improvement after 8–12 weeks, see a doctor or dermatologist: prescription creams and tablets work well."] },
+  severe: { title: "Skin: severe acne", text: "Please see a doctor or dermatologist soon. Severe or deep acne can scar, and effective prescription treatments exist (topical combinations, antibiotics, hormonal options, isotretinoin).", tips: ["Until then: gentle cleanser, a plain moisturiser and SPF; avoid harsh scrubs and any picking.", "Don't try to treat deep cysts yourself; they heal faster with medical help.", "Acne is medical, not a character flaw: treatment is routine and often life-changing."] }
+};
+const ACNE_LABEL = { none: "Mostly clear", mild: "Occasional pimples", moderate: "Regular breakouts", severe: "Severe acne" };
+
+/* ================= Side profile ================= */
+const SIDE_STEPS = ["Glabella: the smooth spot between your eyebrows", "Subnasale: where your nose meets your upper lip", "Pogonion: the most forward point of your chin"];
+
+function convexity(pts, facing) {
+  const [G, Sn, Pg] = pts;
+  const ux = Pg.x - G.x, uy = Pg.y - G.y, len = Math.hypot(ux, uy) || 1;
+  const f = facing === "right" ? 1 : -1;
+  let nx = -uy / len, ny = ux / len;
+  if (nx * f < 0) { nx = -nx; ny = -ny; }
+  const off = (Sn.x - G.x) * nx + (Sn.y - G.y) * ny;
+  const v1 = { x: G.x - Sn.x, y: G.y - Sn.y }, v2 = { x: Pg.x - Sn.x, y: Pg.y - Sn.y };
+  const cos = (v1.x * v2.x + v1.y * v2.y) / ((Math.hypot(v1.x, v1.y) * Math.hypot(v2.x, v2.y)) || 1);
+  const ang = Math.acos(clamp(cos, -1, 1)) * 180 / Math.PI;
+  const conv = (off >= 0 ? 1 : -1) * (180 - ang);
+  const level = conv < 6 ? "strong" : conv <= 16 ? "balanced" : conv <= 22 ? "mild" : "recessed";
+  return { conv, level };
+}
+const LEVELS = {
+  strong: ["Strong, forward chin", "Your chin projects well. Keep your posture upright so it stays that way."],
+  balanced: ["Balanced chin projection", "Your profile sits in the typical range. Nothing to fix here."],
+  mild: ["Slightly recessed chin", "Your chin sits a bit behind the ideal line, which is common and often barely noticeable in real life."],
+  recessed: ["Recessed chin", "Your chin sits clearly behind the ideal line in this photo."]
+};
+function sideResultHTML(r, mn) {
+  const [head, blurb] = LEVELS[r.level];
+  return `<div class="tipbox"><p class="result-big">${head}</p>
+    <p>Profile convexity ≈ ${r.conv.toFixed(0)}° (typical range about 6–16°). ${blurb}</p>
+    <p class="muted small">A rough estimate: it depends on where the dots sit, your head position and your nose and forehead shape.</p></div>
+    ${chinTips(r.level, mn)}`;
+}
+function chinTips(level, mn) {
+  const t = [
+    "<b>Chin tucks (posture):</b> stand or sit tall, pull your chin straight back as if making a double chin, hold 5 seconds, 10 reps, 2–3 times a day. This fixes forward head posture, which makes the chin look weaker.",
+    "<b>Upper-back work:</b> rows, face pulls and wall angels (2–3×10). Rounded shoulders push the head and chin forward.",
+    mn ? "<b>Gentle neck curl-ups:</b> lie on your back, tuck your chin and lift your head 1–2 cm, hold 2 seconds, 2×8, bodyweight only, slow and controlled. Stop if anything hurts."
+       : "<b>Neck curl-ups:</b> lie on your back, tuck your chin and lift your head 1–2 cm, hold 2 seconds, 3×10. A stronger neck frames the jaw and chin.",
+    "<b>Tongue posture:</b> resting your tongue on the roof of your mouth with lips closed and nose breathing is harmless and may help habits, but there's no good evidence it changes bone structure.",
+    "<b>Leaner = more defined:</b> fat loss can't be targeted to the chin, but overall leanness shows the chin and jaw more" + (mn ? " (a result of strength training and good habits, not dieting)." : "."),
+    "<b>Grooming:</b> stubble or a short beard with a longer chin line adds forward projection; a clean fade and neckline sharpen it. Collars and glasses change the look too."
+  ];
+  if (level === "recessed" || level === "mild") t.push(mn
+    ? "<b>See an orthodontist:</b> they can check your bite and jaw growth, and some problems are easiest to treat while you're still growing."
+    : "<b>Be honest about limits:</b> no exercise grows chin bone. If it bothers you long-term, a consultation with an orthodontist, maxillofacial surgeon or facial plastic surgeon will show your options (from fillers to genioplasty), including whether you need one at all.");
+  return `<ul>${t.map(x => `<li>${x}</li>`).join("")}</ul>`;
+}
+
+function paintSide(ctx, w, h, pts, numbered) {
+  const r = Math.max(6, w / 60);
+  if (pts.length > 1) {
+    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+    pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+    ctx.strokeStyle = "rgba(124,156,255,.85)"; ctx.lineWidth = Math.max(2, w / 250); ctx.stroke();
+  }
+  pts.forEach((p, i) => {
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fillStyle = "#7c9cff"; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
+    if (numbered) { ctx.fillStyle = "#fff"; ctx.font = `bold ${Math.round(r * 1.6)}px system-ui`; ctx.fillText(String(i + 1), p.x + r + 3, p.y + r / 2); }
+  });
+}
+
+async function autoSide(canvas) {
+  try {
+    const lmk = await getLandmarker();
+    const r = lmk.detect(canvas);
+    if (!r.faceLandmarks || !r.faceLandmarks.length) return null;
+    const lm = r.faceLandmarks[0], W = canvas.width, H = canvas.height;
+    const P = i => ({ x: lm[i].x * W, y: lm[i].y * H });
+    const mean = lm.reduce((a, p) => a + p.x, 0) / lm.length * W;
+    const tip = lm[1].x * W;
+    if (Math.abs(tip - mean) < W * 0.015) return null; // face is front-on, not a profile
+    const pts = [P(9), P(2), P(199)];
+    if (!(pts[0].y < pts[1].y && pts[1].y < pts[2].y)) return null;
+    return { pts, facing: tip > mean ? "right" : "left" };
+  } catch (e) { return null; }
+}
+
+function mountScanner(root, { saveLabel = "Save side profile", onSaved }) {
+  const uid = Math.random().toString(36).slice(2, 7);
+  root.innerHTML = `
+    <div class="row"><button class="btn primary" data-a="cam" type="button">Take a side photo</button><button class="btn" data-a="up" type="button">Upload side photo</button></div>
+    <input type="file" accept="image/*" capture="user" hidden data-f="cam"><input type="file" accept="image/*" hidden data-f="up">
+    <p class="muted small" data-st>Stand sideways to the camera (a profile view), hair off your forehead, jaw relaxed, looking straight ahead.</p>
+    <p class="err" data-err role="alert"></p>
+    <div data-w hidden>
+      <p class="result-big" style="font-size:1rem" data-step></p>
+      <canvas class="drag"></canvas>
+      <div class="inline choices" style="margin-top:10px" role="radiogroup" aria-label="Which way are you facing?">
+        <label><input type="radio" name="fc-${uid}" value="right" checked><span>Facing right</span></label>
+        <label><input type="radio" name="fc-${uid}" value="left"><span>Facing left</span></label>
+      </div>
+      <div class="row"><button class="btn sm" data-a="undo" type="button">Remove last dot</button><button class="btn sm" data-a="reset" type="button">Place dots myself</button></div>
+      <div data-res></div>
+      <button class="btn primary block" data-a="save" type="button" hidden>${esc(saveLabel)}</button>
+    </div>`;
+  const q = s => $(s, root);
+  const cv = q("canvas"), ctx = cv.getContext("2d");
+  let base = null, pts = [], drag = -1, res = null;
+  const facing = () => $(`input[name=fc-${uid}]:checked`, root).value;
+
+  function redraw() {
+    ctx.drawImage(base, 0, 0);
+    paintSide(ctx, cv.width, cv.height, pts, true);
+    q("[data-step]").textContent = pts.length < 3 ? `Tap: ${SIDE_STEPS[pts.length]}` : "Drag any dot to fine-tune it.";
+    if (pts.length === 3) {
+      res = convexity(pts, facing());
+      q("[data-res]").innerHTML = sideResultHTML(res, minor());
+      q('[data-a="save"]').hidden = false;
+    } else { res = null; q("[data-res]").innerHTML = ""; q('[data-a="save"]').hidden = true; }
+  }
+  async function pick(file) {
+    if (!file) return;
+    q("[data-err]").textContent = "";
+    q("[data-st]").textContent = "Scanning your profile…";
+    try {
+      base = toCanvas(await loadImage(file), 900);
+      cv.width = base.width; cv.height = base.height;
+      const auto = await autoSide(base);
+      pts = auto ? auto.pts : [];
+      if (auto) $(`input[name=fc-${uid}][value=${auto.facing}]`, root).checked = true;
+      q("[data-w]").hidden = false;
+      q("[data-st]").textContent = auto
+        ? "I placed the dots automatically. Check they sit on the right spots and drag any that are off."
+        : "I couldn't find your profile automatically, so tap the three points on the photo.";
+      redraw();
+      q("[data-w]").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (e) { q("[data-err]").textContent = e.user ? e.message : "Couldn't open that image."; q("[data-st]").textContent = ""; }
+  }
+  for (const k of ["cam", "up"]) {
+    q(`[data-a="${k}"]`).addEventListener("click", () => q(`[data-f="${k}"]`).click());
+    q(`[data-f="${k}"]`).addEventListener("change", e => { pick(e.target.files[0]); e.target.value = ""; });
+  }
+  const xy = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; };
+  cv.addEventListener("pointerdown", e => {
+    if (!base) return;
+    const p = xy(e), hit = Math.max(20, cv.width / 20);
+    let best = -1, bd = hit;
+    pts.forEach((o, i) => { const d = Math.hypot(o.x - p.x, o.y - p.y); if (d < bd) { bd = d; best = i; } });
+    if (best >= 0) { drag = best; cv.setPointerCapture(e.pointerId); }
+    else if (pts.length < 3) { pts.push(p); redraw(); }
+  });
+  cv.addEventListener("pointermove", e => { if (drag >= 0) { const p = xy(e); pts[drag] = { x: clamp(p.x, 0, cv.width), y: clamp(p.y, 0, cv.height) }; redraw(); } });
+  const end = () => { drag = -1; };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  root.addEventListener("change", e => { if (e.target.name === `fc-${uid}` && base) redraw(); });
+  q('[data-a="undo"]').addEventListener("click", () => { pts.pop(); if (base) redraw(); });
+  q('[data-a="reset"]').addEventListener("click", () => { pts = []; if (base) redraw(); });
+  q('[data-a="save"]').addEventListener("click", async () => {
+    if (!res) return;
+    const btn = q('[data-a="save"]'); btn.disabled = true;
+    try {
+      await addPhoto("side", await toBlob(base));
+      S.profile.side = { pts: pts.map(p => ({ x: p.x / base.width, y: p.y / base.height })), facing: facing(), conv: res.conv, level: res.level, ts: Date.now() };
+      await saveProfile();
+      onSaved();
+    } catch (e) { q("[data-err]").textContent = "Couldn't save the photo on this device."; btn.disabled = false; }
+  });
+}
+
+/* ================= Food ================= */
+// name, protein, fibre, added sugar, fried/greasy, ultra-processed, fast carbs, dairy, calorie density, skin-friendly nutrients (0-3), swap
+const FOODS = [
+  ["grilled chicken breast",3,0,0,0,0,0,0,1,0],["salmon",3,0,0,0,0,0,0,1,3],["tuna",3,0,0,0,0,0,0,0,1],["shrimp",3,0,0,0,0,0,0,0,1],
+  ["eggs",3,0,0,0,0,0,0,1,1],["omelette with vegetables",3,1,0,0,0,0,0,1,2],["steak",3,0,0,1,0,0,0,2,0],
+  ["hamburger",2,1,1,2,2,2,1,3,0,"a grilled chicken burger in a wholemeal bun, with salad instead of fries"],
+  ["pizza",1,1,1,2,2,2,1,3,0,"a thin-crust pizza with vegetables, or 1–2 slices plus a big salad"],
+  ["french fries",0,1,0,3,2,3,0,3,0,"oven-baked potato wedges or a baked sweet potato"],
+  ["fried chicken",2,0,0,3,1,1,0,3,0,"grilled or oven-baked chicken"],
+  ["chicken nuggets",2,0,0,3,3,1,0,3,0,"homemade oven-baked chicken strips"],
+  ["hot dog",1,0,1,2,3,2,0,2,0,"a grilled chicken sausage or a lean wrap"],
+  ["sausage",2,0,0,2,3,0,0,2,0],["bacon",2,0,0,3,3,0,0,2,0],
+  ["fish and chips",2,1,0,3,1,3,0,3,0,"grilled fish with baked potatoes"],
+  ["kebab",2,1,0,2,2,1,0,3,0,"a chicken kebab wrap with lots of salad and a light sauce"],
+  ["spaghetti with tomato sauce",1,1,1,0,0,2,0,2,1],
+  ["spaghetti carbonara",2,0,0,2,0,2,1,3,0,"pasta with tomato and vegetables, plus a protein like chicken or tuna"],
+  ["lasagna",2,1,0,1,1,2,1,3,0],["pasta with vegetables",1,2,0,0,0,2,0,2,1],
+  ["white rice",0,0,0,0,0,1,0,2,0],["rice with chicken and vegetables",3,2,0,0,0,1,0,2,1],
+  ["sushi",2,0,0,0,0,1,0,1,1],["ramen",1,0,0,1,2,2,0,2,0],["curry with rice",2,1,0,1,0,2,0,2,1],
+  ["tofu stir-fry",3,2,0,0,0,0,0,1,2],["chicken and vegetable stir-fry",3,2,0,0,0,0,0,1,2],
+  ["lentil or bean stew",2,3,0,0,0,0,0,1,2],["chickpea salad",2,3,0,0,0,0,0,1,2],["hummus with vegetables",1,3,0,0,0,0,0,1,2],
+  ["vegetable soup",1,2,0,0,0,0,0,0,2],["chicken soup",2,1,0,0,0,0,0,0,1],
+  ["green salad",0,3,0,0,0,0,0,0,3],["caesar salad",2,1,0,1,1,1,1,2,1],["roasted vegetables",0,3,0,0,0,0,0,0,3],["broccoli",1,3,0,0,0,0,0,0,3],
+  ["caprese salad",2,1,0,0,0,0,1,1,2],["avocado toast",1,2,0,0,0,1,0,2,2],["oatmeal",1,3,0,0,0,1,0,1,1],
+  ["greek yogurt",3,0,0,0,0,0,1,1,1],["flavoured yogurt",1,0,2,0,1,1,1,1,0,"plain Greek yogurt with fruit or a little honey"],
+  ["cottage cheese",3,0,0,0,0,0,1,0,0],["cheese",2,0,0,1,0,0,1,2,0],["glass of milk",2,0,0,0,0,0,1,1,0],
+  ["apple",0,2,0,0,0,1,0,0,1],["banana",0,2,0,0,0,1,0,1,1],["orange",0,2,0,0,0,1,0,0,2],["strawberries or blueberries",0,2,0,0,0,0,0,0,3],
+  ["grapes",0,1,0,0,0,1,0,0,1],["watermelon",0,1,0,0,0,2,0,0,1],["fruit salad",0,2,0,0,0,1,0,0,2],["fruit smoothie",0,1,1,0,0,1,0,1,2],
+  ["mixed nuts",2,2,0,0,0,0,0,3,3],["peanut butter toast",2,1,0,0,1,1,0,2,0],["popcorn",0,2,0,0,0,1,0,1,0],
+  ["whole grain sandwich",2,2,0,0,0,1,0,2,0],["sandwich with white bread",2,1,0,0,1,2,0,2,0],
+  ["burrito or wrap",2,2,0,1,1,1,0,3,0],["tacos",2,1,0,1,0,1,0,2,0],["dumplings",1,0,0,0,0,2,0,2,0],
+  ["spring rolls",1,1,0,3,1,2,0,2,0,"fresh summer rolls or steamed dumplings"],
+  ["sweet potato",0,2,0,0,0,1,0,1,2],["mashed potatoes",0,1,0,0,0,3,1,2,0],
+  ["bagel with cream cheese",1,1,0,0,1,3,1,3,0,"a wholegrain bagel with eggs or avocado"],
+  ["pancakes or waffles",1,0,2,1,1,3,1,3,0,"oat pancakes with fruit and Greek yogurt"],
+  ["croissant",1,0,1,1,1,2,1,3,0],["garlic bread",0,0,0,2,1,3,1,3,0],
+  ["donut",0,0,3,2,2,3,0,3,0,"a piece of fruit, or a small pastry now and then"],["cake",1,0,3,1,2,3,1,3,0],["cookies",0,0,3,1,2,3,0,3,0],
+  ["chocolate bar",1,0,3,1,2,2,1,3,0,"a few squares of dark chocolate (70%+)"],["dark chocolate",1,1,1,0,0,1,0,2,1],
+  ["ice cream",1,0,3,1,1,2,1,3,0,"a small scoop, or frozen yogurt with berries"],
+  ["potato chips",0,1,0,3,3,2,0,3,0,"popcorn, or a handful of nuts"],
+  ["sugary cereal",1,0,3,0,3,3,1,2,0,"plain oats or a lower-sugar wholegrain cereal"],["granola",1,1,2,0,1,2,0,3,0],
+  ["cola or soda",0,0,3,0,3,3,0,2,0,"sparkling water with lemon, or unsweetened iced tea"],
+  ["energy drink",0,0,3,0,3,3,0,2,0,"water, or tea (go easy on caffeine, especially if you're a teen)"],
+  ["orange juice",0,0,2,0,0,2,0,2,1,"a whole orange"],
+  ["milkshake",1,0,3,0,1,3,1,3,0,"a smoothie made with fruit and plain yogurt"],
+  ["protein bar",2,1,1,0,2,1,0,2,0],["protein shake",3,0,1,0,1,0,1,1,0],["salami or cured meats",2,0,0,2,3,0,0,2,0]
+].map(a => ({ name: a[0], p: a[1], f: a[2], s: a[3], fr: a[4], pr: a[5], gi: a[6], da: a[7], de: a[8], g: a[9], swap: a[10] || "" }));
+const DECOYS = ["a person", "an empty plate", "a room", "a screen", "a pet animal"];
+
+function judge(f, pr) {
+  const skin = pr.acne !== "none" || pr.goal === "skin";
+  const lean = pr.goal === "lean" && !pr.minor, muscle = pr.goal === "muscle";
+  const plus = f.p * (muscle ? 1.4 : 1) + f.f + f.g * 1.1;
+  let minus = f.s * 1.2 + f.fr + f.pr * 0.9 + Math.max(0, f.gi - 1) * 0.7;
+  if (skin) minus += f.s * 0.4 + Math.max(0, f.gi - 1) * 0.4 + f.da * (pr.acne === "none" ? 0.3 : 0.8);
+  if (lean) minus += Math.max(0, f.de - 2) * 1.2;
+  const net = plus - minus;
+  const tier = net >= 2.5 ? "great" : net >= -0.5 ? "ok" : "treat";
+  const good = [], bad = [], tips = [];
+  if (f.p >= 2) good.push("Good protein: keeps you full and supports muscle, recovery and skin repair.");
+  if (f.f >= 2) good.push("Plenty of fibre, which keeps energy and blood sugar steady.");
+  if (f.g >= 2) good.push("Rich in skin-friendly nutrients (omega-3s, antioxidants, vitamins).");
+  if (f.s >= 2) bad.push("High in added sugar.");
+  if (f.fr >= 2) bad.push("Fried or greasy, so heavy and easy to overeat. (The idea that grease directly causes pimples is weak, but heavy fried food isn't great overall.)");
+  if (f.pr >= 2) bad.push("Highly processed, which usually means little fibre and easy-to-overeat flavour.");
+  if (f.gi >= 3 && f.s < 2) bad.push("Fast-digesting carbs: quick energy, then a crash.");
+  if (pr.acne !== "none" && (f.s >= 2 || f.gi >= 3)) bad.push("High-sugar and fast-carb foods are linked with more breakouts in some studies (the evidence is moderate, and it varies by person).");
+  if (pr.acne !== "none" && f.da) bad.push("Some studies link milk and dairy with acne in some people. Not proven for everyone: if you break out a lot, try cutting back for 4–6 weeks and see.");
+  if (lean && f.de >= 3 && tier !== "great") bad.push("Very calorie-dense, so portion size matters for your goal.");
+  if (f.p < 2 && tier !== "treat") tips.push("Add a protein (eggs, chicken, fish, beans, Greek yogurt or tofu) to make it more filling.");
+  if (f.f < 2 && f.fr < 2) tips.push("Add vegetables or a side salad for fibre.");
+  if (f.s >= 2) tips.push("Skip the sugary drink with it and drink water.");
+  if (f.fr >= 2) tips.push("Choose a baked or grilled version when you can.");
+  if (tier === "treat") tips.push("Fine now and then: the pattern across the week matters far more than one meal. Enjoy a modest portion and eat normally afterwards. Skipping meals to “make up for it” backfires.");
+  if (muscle && f.p >= 2) tips.push("Great for building muscle: aim for protein at every meal.");
+  if (pr.minor) tips.push("No food is off-limits while you're growing. Regular meals and variety matter most.");
+  return { tier, net, good, bad, tips };
+}
+function verdictHTML(f, pr) {
+  const v = judge(f, pr);
+  const head = { great: ["Yes, go for it", "good"], ok: ["Okay, with a few tweaks", "mid"], treat: ["Not a regular one, save it for sometimes", "warn"] }[v.tier];
+  const li = a => a.length ? `<ul>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+  const fl = dietFlags(f);
+  return `<div class="verdict ${v.tier}"><div class="fh"><h3>${esc(f.name)}</h3><span class="pill ${head[1]}">${head[0]}</span></div>
+    ${fl.length ? `<p class="flag">Heads-up: ${esc(f.name)} ${esc(fl.join("; "))}. Check the ingredients.</p>` : ""}
+    ${v.good.length ? `<p><b>Good:</b></p>${li(v.good)}` : ""}
+    ${v.bad.length ? `<p><b>Watch out:</b></p>${li(v.bad)}` : ""}
+    ${v.tips.length ? `<p><b>Tips:</b></p>${li(v.tips)}` : ""}
+    ${f.swap && v.tier !== "great" ? `<p><b>Better swap:</b> ${esc(f.swap)}</p>` : ""}</div>`;
+}
+
+function getFoodModel(onProgress) {
+  if (!S.foodP) {
+    S.foodP = (async () => {
+      const { pipeline } = await import(TF_URL);
+      return pipeline("zero-shot-image-classification", CLIP, { dtype: "q8", progress_callback: p => { if (p && p.status === "progress") onProgress(Math.round(p.progress || 0)); } });
+    })().catch(e => { S.foodP = null; throw e; });
+  }
+  return S.foodP;
+}
+async function classifyFood(canvas, onProgress) {
+  const clf = await getFoodModel(onProgress);
+  const url = URL.createObjectURL(await toBlob(canvas, 0.85));
+  try {
+    const labels = FOODS.map(f => f.name).concat(DECOYS);
+    return await clf(url, labels, { hypothesis_template: "a photo of {}, a type of food." });
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/* ================= Pages ================= */
+function pill(st) { return { strength: ["Strength", "good"], neutral: ["Neutral", "mid"], improve: ["Room to improve", "warn"] }[st]; }
+function findingCard(it) {
+  const [label, cls] = pill(it.status);
+  return `<article class="card"><div class="fh"><h3>${it.title}</h3><span class="pill ${cls}">${label}</span></div>
+    <p class="val">${it.value}</p><p>${it.text}</p>
+    ${it.tips && it.tips.length ? `<ul>${it.tips.map(t => `<li>${t}</li>`).join("")}</ul>` : ""}</article>`;
+}
+const GOALS = () => minor()
+  ? [["health", "Look and feel healthier"], ["skin", "Clearer skin"], ["muscle", "Stronger and more athletic"]]
+  : [["health", "Look and feel healthier"], ["skin", "Clearer skin"], ["lean", "Leaner and more defined"], ["muscle", "Build muscle"]];
+
+/* ================= Exercise illustrations (stick-figure rig) ================= */
+const R = { T: 40, HD: 15, UA: 19, FA: 18, TH: 24, SH: 24, FT: 8 };
+const rd = d => d * Math.PI / 180;
+const dv = a => [Math.sin(rd(a)), Math.cos(rd(a))];          // limb direction, 0 = straight down, + = forward
+const uv = a => [Math.sin(rd(a)), -Math.cos(rd(a))];         // torso direction, 0 = straight up, + = forward
+const POSE_FIELDS = ["hx", "hy", "ax", "ay", "t", "n", "ua", "fa", "th", "sh", "ft", "ua2", "fa2", "th2", "sh2", "ft2"];
+function fillPose(p) {
+  const q = { n: 0, ft: 90, ...p };
+  for (const k of ["ua", "fa", "th", "sh", "ft"]) if (q[k + "2"] === undefined) q[k + "2"] = q[k];
+  return q;
+}
+function rig(p) {
+  let hx = p.hx, hy = p.hy;
+  if (hx === undefined) { // anchor the near ankle so the foot stays planted
+    const a = dv(p.sh), b = dv(p.th);
+    hx = p.ax - R.SH * a[0] - R.TH * b[0]; hy = p.ay - R.SH * a[1] - R.TH * b[1];
+  }
+  const hip = [hx, hy], add = (o, v, l) => [o[0] + v[0] * l, o[1] + v[1] * l];
+  const sho = add(hip, uv(p.t), R.T), head = add(sho, uv(p.t + p.n), R.HD);
+  const limb = (ua, fa, th, sh, ft) => {
+    const el = add(sho, dv(ua), R.UA), wr = add(el, dv(fa), R.FA), kn = add(hip, dv(th), R.TH), an = add(kn, dv(sh), R.SH);
+    return { el, wr, kn, an, toe: add(an, dv(ft), R.FT) };
+  };
+  return { hip, sho, head, near: limb(p.ua, p.fa, p.th, p.sh, p.ft), far: limb(p.ua2, p.fa2, p.th2, p.sh2, p.ft2) };
+}
+function figSVG(ex, p) {
+  const j = rig(p), f = ex.floor || 128, pr = ex.props || {};
+  const n1 = v => v.toFixed(1);
+  const k = Math.min(1, Math.max(0.6, (ex.vb ? ex.vb[2] : 240) / 240));
+  const ln = (a, b, w) => `<line x1="${n1(a[0])}" y1="${n1(a[1])}" x2="${n1(b[0])}" y2="${n1(b[1])}" stroke-width="${(w * k).toFixed(1)}"/>`;
+  let s = `<line class="floor" x1="8" y1="${f}" x2="232" y2="${f}"/>`;
+  if (pr.wall !== undefined) s += `<line class="prop" x1="${pr.wall}" y1="8" x2="${pr.wall}" y2="${f}" stroke-width="4"/>`;
+  if (pr.bench) s += `<rect class="propf" x="${pr.bench[0]}" y="${pr.bench[1]}" width="${pr.bench[2] - pr.bench[0]}" height="${f - pr.bench[1]}" rx="3"/>`;
+  if (pr.band) s += `<line class="band" x1="${pr.band[0]}" y1="${pr.band[1]}" x2="${n1(j.near.wr[0])}" y2="${n1(j.near.wr[1])}"/><circle class="propf" cx="${pr.band[0]}" cy="${pr.band[1]}" r="4"/>`;
+  const limbs = (L, cls) => `<g class="${cls}">${ln(j.sho, L.el, 5)}${ln(L.el, L.wr, 5)}${ln(j.hip, L.kn, 6)}${ln(L.kn, L.an, 6)}${ln(L.an, L.toe, 5)}</g>`;
+  s += limbs(j.far, "far");
+  s += `<g>${ln(j.hip, j.sho, 8)}${ln(j.sho, j.head, 5)}</g>`;
+  s += limbs(j.near, "near");
+  s += `<circle class="head" cx="${n1(j.head[0])}" cy="${n1(j.head[1])}" r="9"/>`;
+  if (pr.db) {
+    s += `<circle class="db" cx="${n1(j.near.wr[0])}" cy="${n1(j.near.wr[1])}" r="6"/>`;
+    if (pr.db === "both") s += `<circle class="db" cx="${n1(j.far.wr[0])}" cy="${n1(j.far.wr[1])}" r="6" opacity=".6"/>`;
+  }
+  return s;
+}
+const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+function lerpPose(a, b, k) {
+  const o = {};
+  for (const f of POSE_FIELDS) if (a[f] !== undefined || b[f] !== undefined) {
+    const x = a[f] !== undefined ? a[f] : b[f], y = b[f] !== undefined ? b[f] : a[f];
+    o[f] = x + (y - x) * k;
+  }
+  return o;
+}
+const ANIMS = new Set();
+function drawAnim(svg, now) {
+  const ex = EXMAP[svg.dataset.ex]; if (!ex) return;
+  const per = 3400, ph = ((now - svg._t0) % per) / per;
+  const k = ph < .12 ? 0 : ph < .48 ? ease((ph - .12) / .36) : ph < .6 ? 1 : ease(1 - (ph - .6) / .4);
+  svg.innerHTML = figSVG(ex, lerpPose(ex.poses[0], ex.poses[1], k));
+}
+function animTick(now) {
+  for (const s of [...ANIMS]) {
+    const d = s.closest("details");
+    if (!s.isConnected || (d && !d.open)) { ANIMS.delete(s); continue; }
+    drawAnim(s, now);
+  }
+  if (ANIMS.size) requestAnimationFrame(animTick);
+}
+function startAnim(svg) {
+  if (!svg || ANIMS.has(svg)) return;
+  svg._t0 = performance.now(); ANIMS.add(svg);
+  if (ANIMS.size === 1) requestAnimationFrame(animTick);
+}
+function bindAnims(root = document) {
+  $$("details.exd", root).forEach(d => d.addEventListener("toggle", () => { if (d.open) startAnim($("svg.anim", d)); }));
+}
+
+/* ================= Exercise library ================= */
+const EX_RAW = [
+  { id: "chintuck", name: "Chin tuck", group: "Posture & neck", needs: "", floor: 128,
+    why: "Retrains your head position so your chin and jaw line up better in profile.",
+    steps: ["Stand or sit tall with your eyes level.", "Glide your chin straight back, like making a double chin, without tipping your head down.", "Hold 3–5 seconds, relax, and repeat. Keep it small and smooth."],
+    mistakes: ["Tilting the head down instead of sliding it back.", "Shrugging your shoulders up."],
+    easier: "Lie on your back with a thin pillow and do it there.", harder: "Hold each rep for 10 seconds.",
+    fixed: () => "2 × 10 · hold 5 s",
+    poses: [{ ax: 110, ay: 128, t: 0, n: 55, th: 0, sh: 0, ua: 0, fa: 0 }, { ax: 110, ay: 128, t: 0, n: -6, th: 0, sh: 0, ua: 0, fa: 0 }] },
+  { id: "wallslide", name: "Wall slide", group: "Posture & neck", needs: "A wall", floor: 128, props: { wall: 100 },
+    why: "Opens the chest and wakes up the upper back muscles that hold your shoulders and head back.",
+    steps: ["Stand with your back, head and arms against a wall, elbows bent.", "Slide your arms up the wall as high as you can without arching your lower back.", "Slide back down with control."],
+    mistakes: ["Arching the lower back to get higher.", "Letting the ribs flare or the head lift off the wall."],
+    easier: "Go only as high as your arms stay on the wall.", harder: "Hold for 2 seconds at the top.",
+    fixed: () => "2 × 10",
+    poses: [{ ax: 110, ay: 128, t: 0, th: 0, sh: 0, ua: -8, fa: 175 }, { ax: 110, ay: 128, t: 0, th: 0, sh: 0, ua: 175, fa: 180 }] },
+  { id: "facepull", name: "Band face pull", group: "Upper body", needs: "A resistance band", floor: 128, props: { band: [196, 40] },
+    why: "Strengthens the rear shoulders and upper back to fix rounded shoulders and a forward head.",
+    steps: ["Anchor a band at about face height and step back until it's tight.", "Pull the band towards your face, elbows high and wide.", "Squeeze your shoulder blades together, then return slowly."],
+    mistakes: ["Leaning back and using your body weight.", "Letting the elbows drop below the hands."],
+    easier: "Use a lighter band.", harder: "Pause 2 seconds with the hands by your ears.",
+    poses: [{ ax: 100, ay: 128, t: 0, th: 0, sh: 0, ua: 90, fa: 90 }, { ax: 100, ay: 128, t: 0, th: 0, sh: 0, ua: -80, fa: 120 }] },
+  { id: "neckcurl", name: "Neck curl-up", group: "Posture & neck", needs: "", floor: 126, tags: ["neck"],
+    why: "Strengthens the deep neck muscles that frame your jaw and keep your head stacked over your spine.",
+    steps: ["Lie on your back, knees bent, and tuck your chin in.", "Lift your head only 1–2 cm off the floor and hold for 2 seconds.", "Lower slowly. The movement is small on purpose."],
+    mistakes: ["Lifting the head high or jutting the chin forward.", "Holding your breath or straining."],
+    easier: "Lift the head only an inch and rest more.", harder: "Hold for 5 seconds (adults).",
+    fixed: c => c.mn ? "2 × 8" : "3 × 10",
+    poses: [{ ax: 184, ay: 121, t: -90, n: 0, th: 135, sh: 45, ua: 90, fa: 90 }, { ax: 184, ay: 121, t: -90, n: 38, th: 135, sh: 45, ua: 90, fa: 90 }] },
+  { id: "bridge", name: "Glute bridge", group: "Lower body", needs: "", floor: 126,
+    why: "Builds the glutes and hamstrings, which support your posture, back and legs.",
+    steps: ["Lie on your back, knees bent, feet flat and hip-width apart.", "Push through your heels and lift your hips until your body is a straight line from shoulders to knees.", "Squeeze your glutes for a second, then lower slowly."],
+    mistakes: ["Arching the lower back at the top.", "Pushing through the toes instead of the heels."],
+    easier: "Smaller range and no pause.", harder: "Do it on one leg.",
+    poses: [{ ax: 184, ay: 121, t: -90, th: 135, sh: 45, ua: 90, fa: 90 }, { ax: 184, ay: 121, t: -115, th: 85, sh: 50, ua: 90, fa: 90 }] },
+  { id: "plank", name: "Forearm plank", group: "Core", needs: "", floor: 130, tags: ["shoulders"], kind: "hold",
+    why: "Trains your deep core to keep your trunk and posture steady.",
+    steps: ["Rest on your forearms with elbows under your shoulders.", "Make a straight line from head to heels, squeezing glutes and abs.", "Breathe steadily and hold."],
+    mistakes: ["Hips sagging or piking up.", "Holding your breath."],
+    easier: "Do it with your knees down.", harder: "Lift one foot a few cm for a few seconds.",
+    poses: [{ ax: 62, ay: 119.5, t: 84, th: -84, sh: -84, ua: 0, fa: 90, ft: -20, n: 0 }, { ax: 62, ay: 119.5, t: 84, th: -84, sh: -84, ua: 0, fa: 90, ft: -20, n: 6 }] },
+  { id: "deadbug", name: "Dead bug", group: "Core", needs: "", floor: 126,
+    why: "Teaches your core to stay stable while your arms and legs move. It's gentle on the back and neck.",
+    steps: ["Lie on your back, arms up and knees bent at 90° over your hips.", "Slowly lower one arm overhead and the opposite leg out straight, keeping your lower back on the floor.", "Return and switch sides."],
+    mistakes: ["Letting the lower back arch off the floor.", "Moving too fast."],
+    easier: "Move only the legs, keep the arms up.", harder: "Hold a light weight in each hand.",
+    fixed: c => (c.exp === "new" ? "2" : "3") + " × 8 each side",
+    poses: [{ hx: 150, hy: 121, t: -90, th: 180, sh: 90, ft: 180, ua: 180, fa: 180, ua2: 180, fa2: 180, th2: 180, sh2: 90, ft2: 180 },
+            { hx: 150, hy: 121, t: -90, th: 180, sh: 90, ft: 180, ua: -90, fa: -90, ua2: 180, fa2: 180, th2: 92, sh2: 92, ft2: 180 }] },
+  { id: "birddog", name: "Bird dog", group: "Core", needs: "", floor: 126, tags: ["wrists"],
+    why: "Builds a stable back and core by reaching long with opposite arm and leg.",
+    steps: ["Start on hands and knees, hands under shoulders and knees under hips.", "Reach one arm forward and the opposite leg back, keeping your hips level.", "Pause, return, and switch sides."],
+    mistakes: ["Twisting the hips or arching the back.", "Reaching too high."],
+    easier: "Lift only the leg or only the arm.", harder: "Pause 3 seconds and draw an elbow to knee under you.",
+    fixed: c => (c.exp === "new" ? "2" : "3") + " × 8 each side",
+    poses: [{ hx: 95, hy: 100, t: 72, th: 0, sh: -90, ft: -90, ua: 0, fa: 0 },
+            { hx: 95, hy: 100, t: 72, th: 0, sh: -90, ft: -90, ua: 88, fa: 88, ua2: 0, fa2: 0, th2: -88, sh2: -88, ft2: -88 }] },
+  { id: "pushup", name: "Push-up", group: "Upper body", needs: "", floor: 128, tags: ["wrists", "shoulders"],
+    why: "Builds the chest, shoulders and triceps while training your core.",
+    steps: ["Hands just wider than shoulders, body in a straight line from head to heels.", "Lower your chest until it's a fist's width from the floor, elbows about 45° from your body.", "Press back up without sagging your hips."],
+    mistakes: ["Sagging hips or sticking your bottom up.", "Flaring elbows straight out to the sides."],
+    easier: "Do them on your knees or with hands on a bench.", harder: "Slow 3-second lowering.",
+    poses: [{ ax: 60, ay: 120.5, t: 70, th: -70, sh: -70, ua: 0, fa: 0, ft: -20 }, { ax: 56, ay: 120.5, t: 84.4, th: -84.4, sh: -84.4, ua: -70, fa: 55, ft: -20 }] },
+  { id: "wallpush", name: "Wall push-up", group: "Upper body", needs: "A wall", floor: 128, props: { wall: 152 },
+    why: "A gentle way to start building push strength. Move to full push-ups when this feels easy.",
+    steps: ["Stand an arm's length from a wall, hands on it at shoulder height.", "Bend your elbows and bring your chest towards the wall, body straight.", "Push back to the start."],
+    mistakes: ["Bending at the hips.", "Letting the head poke forward."],
+    easier: "Stand closer to the wall.", harder: "Step your feet further back.",
+    poses: [{ ax: 80, ay: 126, t: 22, th: -22, sh: -22, ua: 90, fa: 90 }, { ax: 80, ay: 126, t: 30.7, th: -30.7, sh: -30.7, ua: 70, fa: 150 }] },
+  { id: "squat", name: "Bodyweight squat", group: "Lower body", needs: "", floor: 128, tags: ["knees"],
+    why: "Builds your legs and glutes and teaches the basic squat pattern.",
+    steps: ["Feet about shoulder-width, toes slightly out.", "Sit your hips back and down, chest up, knees tracking over your toes.", "Go as low as you can with a flat back, then stand up pushing through your whole foot."],
+    mistakes: ["Knees collapsing inwards.", "Heels lifting off the floor."],
+    easier: "Squat to a chair.", harder: "Add a 3-second pause at the bottom.",
+    poses: [{ ax: 110, ay: 128, t: 0, th: 0, sh: 0, ua: 90, fa: 90 }, { ax: 110, ay: 128, t: 40, th: 85, sh: -30, ua: 90, fa: 90 }] },
+  { id: "goblet", name: "Goblet squat", group: "Lower body", needs: "A dumbbell", floor: 128, props: { db: "near" }, tags: ["knees"],
+    why: "The weight at your chest helps you stay upright and load your legs and core.",
+    steps: ["Hold one dumbbell vertically against your chest.", "Sit down between your hips, elbows inside your knees, chest tall.", "Drive up through your whole foot."],
+    mistakes: ["Rounding the upper back.", "Letting the weight drift away from the chest."],
+    easier: "Do bodyweight squats first.", harder: "Use a heavier dumbbell or slow the lowering.",
+    poses: [{ ax: 110, ay: 128, t: 0, th: 0, sh: 0, ua: 30, fa: -150 }, { ax: 110, ay: 128, t: 25, th: 85, sh: -30, ua: 30, fa: -150 }] },
+  { id: "lunge", name: "Reverse lunge", group: "Lower body", needs: "", floor: 128, tags: ["knees"], side: true,
+    why: "Builds single-leg strength and balance for the legs and glutes.",
+    steps: ["Stand tall, then step one foot back.", "Lower until both knees are about 90°, front knee over the ankle.", "Push through the front heel to return, then switch legs."],
+    mistakes: ["Front knee drifting far past the toes.", "Leaning the torso forward."],
+    easier: "Use a shorter step or hold a wall.", harder: "Hold dumbbells at your sides.",
+    poses: [{ ax: 120, ay: 128, t: 0, th: 0, sh: 0, ua: 0, fa: 0 }, { ax: 120, ay: 128, t: 4, th: 85, sh: -10, th2: -30, sh2: -100, ft2: 40, ua: 0, fa: 0 }] },
+  { id: "rdl", name: "Romanian deadlift", group: "Lower body", needs: "Dumbbells", floor: 128, props: { db: "both" }, tags: ["back"],
+    why: "Builds the glutes, hamstrings and back, and teaches a safe hip hinge.",
+    steps: ["Stand holding dumbbells in front of your thighs, soft knees.", "Push your hips back, sliding the weights down your legs with a flat back.", "Stop when you feel a hamstring stretch, then drive your hips forward."],
+    mistakes: ["Rounding the back.", "Bending the knees like a squat."],
+    easier: "Use no weight or a light pair.", harder: "Slow 3-second lowering.",
+    poses: [{ ax: 110, ay: 128, t: 0, th: 0, sh: 0, ua: 0, fa: 0 }, { ax: 110, ay: 128, t: 70, th: 20, sh: 0, ua: -25, fa: -25 }] },
+  { id: "row", name: "One-arm dumbbell row", group: "Upper body", needs: "A dumbbell and a bench or chair", floor: 128, props: { db: "near", bench: [140, 104, 190] }, tags: ["back"], side: true,
+    why: "Builds the back muscles that pull your shoulders back and improve posture.",
+    steps: ["Rest one hand on a bench, back flat, dumbbell hanging from the other hand.", "Pull the dumbbell towards your hip, elbow close to your body.", "Lower slowly and repeat, then switch arms."],
+    mistakes: ["Twisting the torso to lift the weight.", "Shrugging the shoulder up."],
+    easier: "Use a lighter dumbbell.", harder: "Pause 2 seconds at the top.",
+    poses: [{ ax: 110, ay: 128, t: 68, th: 20, sh: 0, ua: -10, fa: -10, ua2: 10, fa2: 10 }, { ax: 110, ay: 128, t: 68, th: 20, sh: 0, ua: -80, fa: 0, ua2: 10, fa2: 10 }] },
+  { id: "press", name: "Dumbbell overhead press", group: "Upper body", needs: "Dumbbells", floor: 128, props: { db: "both" }, tags: ["shoulders"],
+    why: "Builds the shoulders and triceps for a broader, stronger upper body.",
+    steps: ["Hold dumbbells at shoulder height, core tight.", "Press them straight overhead without leaning back.", "Lower with control to your shoulders."],
+    mistakes: ["Arching the lower back.", "Pressing the weights out in front."],
+    easier: "Use lighter weights or press one arm at a time.", harder: "Slow 3-second lowering.",
+    poses: [{ ax: 110, ay: 128, t: 0, th: 0, sh: 0, ua: 20, fa: 180 }, { ax: 110, ay: 128, t: 0, th: 0, sh: 0, ua: 176, fa: 180 }] },
+  { id: "superman", name: "Superman", group: "Core", needs: "", floor: 126, tags: ["back"],
+    why: "Strengthens the lower back and upper back muscles that hold you upright.",
+    steps: ["Lie face down with arms reaching forward.", "Lift your arms, chest and legs a little off the floor, looking at the floor.", "Hold for 2 seconds, then lower slowly."],
+    mistakes: ["Craning the neck up.", "Lifting too high and straining the lower back."],
+    easier: "Lift only the arms or only the legs.", harder: "Hold for 5 seconds.",
+    fixed: () => "2 × 10 · hold 2 s",
+    poses: [{ hx: 100, hy: 121, t: 90, th: -90, sh: -90, ft: -90, ua: 90, fa: 90 }, { hx: 100, hy: 121, t: 80, n: -8, th: -100, sh: -102, ft: -100, ua: 100, fa: 100 }] },
+  { id: "walk", name: "Brisk walk", group: "Cardio", needs: "Comfortable shoes", floor: 128, kind: "time",
+    why: "Easy cardio that helps your heart, mood, sleep and skin.",
+    steps: ["Walk fast enough that you can talk but not sing.", "Keep your head up, shoulders relaxed and arms swinging.", "Aim for steady effort the whole time."],
+    mistakes: ["Looking down at your phone.", "Slouching forward."],
+    easier: "Slow the pace or break it into two shorter walks.", harder: "Add hills or a faster pace.",
+    fixed: c => (c.mins >= 45 ? "30" : "20") + " min",
+    poses: [{ hx: 100, hy: 82, t: 4, th: 25, sh: 5, th2: -20, sh2: -35, ft2: 70, ua: -30, fa: 0, ua2: 30, fa2: 60 },
+            { hx: 100, hy: 82, t: 4, th: -20, sh: -35, ft: 70, th2: 25, sh2: 5, ft2: 90, ua: 30, fa: 60, ua2: -30, fa2: 0 }] }
+];
+const VB = { chintuck: [58, -2, 104, 84], wallslide: [60, -8, 100, 140], facepull: [60, 4, 150, 126], neckcurl: [80, 82, 130, 50], bridge: [80, 78, 130, 62],
+  plank: [45, 86, 150, 52], deadbug: [80, 58, 130, 74], birddog: [35, 72, 140, 60], pushup: [35, 66, 140, 68], wallpush: [60, 14, 110, 118],
+  squat: [50, -8, 130, 140], goblet: [50, -8, 130, 140], lunge: [45, -8, 130, 140], rdl: [50, -8, 130, 140], row: [50, 8, 150, 124], press: [50, -10, 130, 142],
+  superman: [25, 88, 160, 44], walk: [50, -8, 130, 140] };
+const EX = EX_RAW.map(e => ({ kind: "reps", tags: [], props: {}, ...e, vb: VB[e.id] || [0, 0, 240, 150], poses: e.poses.map(fillPose) }));
+const EXMAP = Object.fromEntries(EX.map(e => [e.id, e]));
+
+/* ================= Workout generator ================= */
+const DAYN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAYFULL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const WEEK = { 2: [[1, "A"], [4, "B"]], 3: [[1, "A"], [3, "B"], [5, "C"]], 4: [[1, "A"], [2, "B"], [4, "C"], [5, "A"]], 5: [[1, "A"], [2, "B"], [4, "C"], [5, "A"], [6, "X"]] };
+const SESSION = { A: "Full body A · legs and push", B: "Full body B · hips and pull", C: "Full body C · balance and core", X: "Active day · walk and core", R: "Rest day" };
+const MINN = { 15: 3, 30: 5, 45: 6, 60: 7 };
+const TEMPLATE = {
+  A: ["squat", "push", "pull", "core", "lunge", "glute", "core2"],
+  B: ["hinge", "vpush", "pull", "core2", "glute", "push", "core"],
+  C: ["lunge", "push", "pull", "glute", "core", "squat", "vpush"]
+};
+const qd = () => S.profile.q || {};
+function wkCtx() {
+  const q = qd(), eq = new Set(q.equip || []);
+  return {
+    exp: q.exp || "new", db: eq.has("db") || eq.has("gym"), band: eq.has("band"),
+    lim: new Set((q.limits || []).filter(x => x !== "none")),
+    days: clamp(+q.days || 3, 2, 5), mins: MINN[+q.mins] ? +q.mins : 30, goal: S.profile.goal, mn: minor()
+  };
+}
+function pickSlot(slot, c) {
+  const L = c.lim;
+  switch (slot) {
+    case "squat": return L.has("knees") ? "bridge" : c.db ? "goblet" : "squat";
+    case "hinge": return c.db && !L.has("back") ? "rdl" : "bridge";
+    case "push": return (L.has("wrists") || L.has("shoulders") || c.exp === "new") ? "wallpush" : "pushup";
+    case "vpush": return c.db && !L.has("shoulders") ? "press" : (L.has("wrists") || L.has("shoulders")) ? null : "pushup";
+    case "pull": return c.db && !L.has("back") ? "row" : c.band ? "facepull" : L.has("back") ? null : "superman";
+    case "core": return (L.has("wrists") || L.has("shoulders")) ? "deadbug" : "plank";
+    case "core2": return L.has("wrists") ? "deadbug" : "birddog";
+    case "lunge": return L.has("knees") ? null : "lunge";
+    case "glute": return "bridge";
+  }
+  return null;
+}
+function buildIds(type, c, n) {
+  const ids = [];
+  for (const slot of TEMPLATE[type]) {
+    const id = pickSlot(slot, c);
+    if (id && !ids.includes(id)) ids.push(id);
+    if (ids.length >= n) break;
+  }
+  if (ids.length < 3 && !ids.includes("deadbug")) ids.push("deadbug");
+  return ids;
+}
+function rxFor(ex, c) {
+  if (ex.fixed) return ex.fixed(c);
+  const sets = (c.exp === "new" ? 2 : 3) + (c.exp === "regular" && c.goal === "muscle" && !c.mn ? 1 : 0);
+  if (ex.kind === "hold") return `${sets} × ${Math.min(c.mn ? 30 : 60, { new: 20, some: 30, regular: 40 }[c.exp] || 20)} s`;
+  let [lo, hi] = c.goal === "muscle" ? [8, 12] : c.goal === "lean" ? [10, 15] : [10, 12];
+  if (c.mn) [lo, hi] = [8, 12];
+  return `${sets} × ${lo}–${hi}${ex.side ? " each side" : ""}`;
+}
+const chinPlanOn = () => { const l = S.profile.side && S.profile.side.level; return l === "recessed" || l === "mild"; };
+function todaySession(day = new Date().getDay()) {
+  const c = wkCtx(), hit = WEEK[c.days].find(([d]) => d === day), type = hit ? hit[1] : "R";
+  let ids;
+  if (type === "R") ids = ["walk"];
+  else if (type === "X") ids = ["walk", "deadbug"];
+  else ids = buildIds(type, c, c.exp === "new" ? Math.min(5, MINN[c.mins]) : MINN[c.mins]);
+  const items = ids.map(id => ({ id, key: "w:" + id, rx: rxFor(EXMAP[id], c), optional: type === "R" }));
+  const fin = ["chintuck", "wallslide"];
+  if (chinPlanOn() && !c.lim.has("neck")) fin.push("neckcurl");
+  const finisher = fin.map(id => ({ id, key: "w:" + id, rx: rxFor(EXMAP[id], c) }));
+  const mins = type === "R" ? 5 : type === "X" ? 30 : Math.min(c.mins, items.length * 6 + 8);
+  return { type, day, c, items, finisher, title: SESSION[type], mins };
+}
+
+/* ================= Exercise rows (with animated how-to) ================= */
+function exRow(id, { key = null, rx = null } = {}) {
+  const ex = EXMAP[id], c = wkCtx();
+  const wk = S.profile.wk && S.profile.wk.d === todayKey() ? S.profile.wk.done : [];
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const vb = ex.vb.join(" "), label = `Animated demonstration: ${ex.name}`;
+  const fig = reduce
+    ? `<div class="frames">${ex.poses.map(p => `<svg class="fig" viewBox="${vb}" role="img" aria-label="${esc(ex.name)} position">${figSVG(ex, p)}</svg>`).join("")}</div>`
+    : `<svg class="fig anim" viewBox="${vb}" data-ex="${ex.id}" role="img" aria-label="${esc(label)}">${figSVG(ex, ex.poses[0])}</svg>`;
+  const li = a => a.map(x => `<li>${esc(x)}</li>`).join("");
+  return `<div class="ex">${key ? `<input type="checkbox" data-wk="${key}" ${wk.includes(key) ? "checked" : ""} aria-label="Mark ${esc(ex.name)} as done">` : ""}
+    <details class="exd"><summary><b>${esc(ex.name)}</b><span class="rx">${esc(rx || rxFor(ex, c))}</span></summary>
+    <div class="exb">${fig}
+      ${ex.needs ? `<p class="muted small">Needs: ${esc(ex.needs)}</p>` : ""}
+      <p class="muted small">${esc(ex.why)}</p>
+      <p><b>How to</b></p><ol>${li(ex.steps)}</ol>
+      <p><b>Common mistakes</b></p><ul>${li(ex.mistakes)}</ul>
+      <p class="small"><b>Easier:</b> ${esc(ex.easier)}<br><b>Harder:</b> ${esc(ex.harder)}</p>
+      <a class="vid" href="https://www.youtube.com/results?search_query=${encodeURIComponent(ex.name + " exercise proper form")}" target="_blank" rel="noopener noreferrer">Watch real video demos ↗</a>
+    </div></details></div>`;
+}
+function weekStripHTML(c) {
+  const today = new Date().getDay();
+  return `<div class="week">${[1, 2, 3, 4, 5, 6, 0].map(d => {
+    const hit = WEEK[c.days].find(([x]) => x === d);
+    return `<div class="${d === today ? "today" : ""} ${hit ? "on" : ""}">${DAYN[d]}<b>${hit ? (hit[1] === "X" ? "♥" : hit[1]) : "–"}</b></div>`;
+  }).join("")}</div>`;
+}
+function workoutCard() {
+  const s = todaySession(), c = s.c;
+  const wk = S.profile.wk && S.profile.wk.d === todayKey() ? S.profile.wk.done : [];
+  const all = [...s.items.filter(i => !i.optional), ...s.finisher];
+  const n = all.filter(i => wk.includes(i.key)).length;
+  const intro = s.type === "R"
+    ? "Rest is when your body adapts. A relaxed walk is optional. Do the 3-minute posture routine below."
+    : s.type === "X" ? "A lighter day: a brisk walk and an easy core exercise, then the posture routine."
+    : `About ${s.mins} minutes. Warm up first with 3 minutes of marching on the spot, arm circles and 10 slow bodyweight squats.`;
+  return `<div class="card notice"><div class="fh"><h2>Today's workout</h2><span class="muted small" id="wk-count">${n}/${all.length}</span></div>
+    <p class="muted small">${DAYFULL[s.day]} · ${esc(s.title)}</p>
+    ${weekStripHTML(c)}
+    <p class="small muted">${intro}</p>
+    ${s.items.map(i => exRow(i.id, { key: i.key, rx: i.rx })).join("")}
+    <h3 style="margin-top:14px">Posture finisher (3 min)</h3>
+    ${s.finisher.map(i => exRow(i.id, { key: i.key, rx: i.rx })).join("")}
+    <p class="muted small" style="margin-top:10px">Tap an exercise to see how it's done. ${c.mn ? "Keep the weights light and your form strict. " : ""}Stop if something hurts sharply, and check with a doctor first if you have an injury.</p></div>`;
+}
+
+/* ================= Quiz ================= */
+const quizDef = () => [
+  { title: "Your goals", fields: [
+    { id: "goal", type: "radio", label: "What's your main goal?", options: GOALS() },
+    { id: "concerns", type: "multi", label: "What do you most want to work on? (pick any)", options: [["acne", "Acne or breakouts"], ["marks", "Acne marks or scars"], ["circles", "Dark circles or tired look"], ["jaw", "Jawline definition"], ["chin", "Chin and profile"], ["hair", "Hair"], ["posture", "Posture"], ["texture", "Oily or uneven skin"], ["smile", "Teeth and smile"], ["style", "Overall style"]] },
+    { id: "time", type: "radio", inline: true, label: "How much time a day can you give your routine?", options: [["5", "About 5 min"], ["10", "About 10 min"], ["20", "20+ min"]] }] },
+  { title: "Your skin", fields: [
+    { id: "acne", type: "radio", label: "How is your skin right now?", options: Object.entries(ACNE_LABEL) },
+    { id: "skinType", type: "radio", inline: true, label: "Skin type", options: [["oily", "Oily"], ["dry", "Dry"], ["combination", "Combination"], ["normal", "Normal"], ["sensitive", "Sensitive"], ["unsure", "Not sure"]] },
+    { id: "sun", type: "radio", label: "Do you wear sunscreen?", options: [["daily", "Yes, every day"], ["sometimes", "Sometimes"], ["never", "Rarely or never"]] },
+    { id: "routine", type: "multi", label: "What do you already use?", options: [["cleanser", "Cleanser"], ["moisturiser", "Moisturiser"], ["spf", "Sunscreen"], ["bp", "Acne spot treatment"], ["retinoid", "Retinoid"], ["none", "Nothing yet", true]] }] },
+  { title: "Hair and grooming", fields: [
+    { id: "hairLen", type: "radio", inline: true, label: "Hair length", options: [["short", "Short"], ["medium", "Medium"], ["long", "Long"]] },
+    { id: "hairType", type: "radio", inline: true, label: "Hair type", options: [["straight", "Straight"], ["wavy", "Wavy"], ["curly", "Curly"], ["coily", "Coily"]] },
+    { id: "thin", type: "radio", inline: true, label: "Is your hair thinning?", options: [["no", "No"], ["bit", "A bit"], ["yes", "Yes"]] },
+    { id: "beard", type: "radio", inline: true, label: "Facial hair", options: [["none", "Clean-shaven"], ["stubble", "Stubble"], ["beard", "Beard"], ["na", "Not applicable"]] }] },
+  { title: "Training", fields: [
+    { id: "exp", type: "radio", label: "Training experience", options: [["new", "New to it"], ["some", "Some experience"], ["regular", "Train regularly (6+ months)"]] },
+    { id: "equip", type: "multi", label: "What do you have access to?", options: [["none", "Nothing, just my body", true], ["band", "Resistance bands"], ["db", "Dumbbells"], ["gym", "A gym"]] },
+    { id: "days", type: "radio", inline: true, label: "Training days per week", options: [["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"]] },
+    { id: "mins", type: "radio", inline: true, label: "Time per session", options: [["15", "15 min"], ["30", "30 min"], ["45", "45 min"], ["60", "60 min"]] },
+    { id: "limits", type: "multi", label: "Any areas to protect?", options: [["neck", "Neck"], ["back", "Back"], ["knees", "Knees"], ["shoulders", "Shoulders"], ["wrists", "Wrists"], ["none", "None", true]] }] },
+  { title: "Food and lifestyle", fields: [
+    { id: "diet", type: "multi", label: "Eating restrictions or allergies?", options: [["vegetarian", "Vegetarian"], ["vegan", "Vegan"], ["pesc", "Pescatarian"], ["dairyfree", "Dairy-free"], ["glutenfree", "Gluten-free"], ["nutfree", "Nut allergy"], ["halal", "Halal"], ["kosher", "Kosher"], ["none", "No restrictions", true]] },
+    { id: "sleep", type: "radio", inline: true, label: "How much do you sleep?", options: [["lt6", "Under 6 h"], ["6-7", "6–7 h"], ["7-8", "7–8 h"], ["8-9", "8–9 h"], ["9+", "9+ h"]] },
+    { id: "water", type: "radio", inline: true, label: "How much water do you drink?", options: [["low", "Under 1 L"], ["mid", "1–2 L"], ["high", "2 L+"]] },
+    { id: "meals", type: "radio", inline: true, label: "Meals", options: [["regular", "Regular"], ["skip", "I often skip meals"]] },
+    { id: "sugar", type: "radio", inline: true, label: "Sugary drinks", options: [["rare", "Rarely"], ["some", "Some days"], ["daily", "Most days"]] }] }
+];
+const qVal = id => id === "goal" ? S.profile.goal : id === "acne" ? S.profile.acne : qd()[id];
+function qSet(id, v) {
+  if (id === "goal") S.profile.goal = v; else if (id === "acne") S.profile.acne = v;
+  else { S.profile.q = S.profile.q || {}; S.profile.q[id] = v; }
+}
+function fieldHTML(f) {
+  const cur = qVal(f.id);
+  if (f.type === "radio") return `<fieldset class="choices"><legend>${esc(f.label)}</legend><div class="${f.inline ? "inline" : ""}">${f.options.map(([k, l]) => `<label><input type="radio" name="q-${f.id}" value="${esc(k)}" ${String(cur) === k ? "checked" : ""}><span>${esc(l)}</span></label>`).join("")}</div></fieldset>`;
+  const set = new Set(cur || []);
+  return `<fieldset class="choices" data-multi="${f.id}"><legend>${esc(f.label)}</legend><div class="inline">${f.options.map(([k, l, ex]) => `<label><input type="checkbox" name="q-${f.id}" value="${esc(k)}" ${ex ? 'data-excl="1"' : ""} ${set.has(k) ? "checked" : ""}><span>${esc(l)}</span></label>`).join("")}</div></fieldset>`;
+}
+function renderQuiz(onDone, idx = 0) {
+  const steps = quizDef(), st = steps[idx], last = idx === steps.length - 1;
+  $("#v-setup").innerHTML = `<header class="top"><h1>Let's personalise</h1><p class="sub">Questions ${idx + 1} of ${steps.length}: ${esc(st.title)}</p></header>
+    <div class="card">${st.fields.map(fieldHTML).join("")}
+    <div class="row">${idx ? '<button class="btn" id="q-back" type="button">Back</button>' : ""}<button class="btn primary" id="q-next" type="button">${last ? "Finish" : "Next"}</button></div>
+    <p class="muted small">Everything is optional, and you can change your answers any time in the Me tab.</p></div>`;
+  view("v-setup");
+  $$("#v-setup fieldset[data-multi]").forEach(fs => fs.addEventListener("change", e => {
+    const t = e.target; if (!t.checked) return;
+    $$("input", fs).forEach(o => { if (o !== t && (t.dataset.excl || o.dataset.excl)) o.checked = false; });
+  }));
+  const collect = () => st.fields.forEach(f => {
+    if (f.type === "radio") { const c = $(`#v-setup input[name="q-${f.id}"]:checked`); if (c) qSet(f.id, c.value); }
+    else qSet(f.id, $$(`#v-setup input[name="q-${f.id}"]:checked`).map(i => i.value));
+  });
+  S.profile.q = S.profile.q || {};
+  $("#q-next").addEventListener("click", async () => {
+    collect();
+    if (!last) { renderQuiz(onDone, idx + 1); return; }
+    if (!GOALS().some(g => g[0] === S.profile.goal)) S.profile.goal = "health";
+    S.profile.q.done = true;
+    try { await saveProfile(); } catch (e) { console.error(e); }
+    onDone();
+  });
+  const back = $("#q-back"); if (back) back.addEventListener("click", () => { collect(); renderQuiz(onDone, idx - 1); });
+}
+
+/* ================= Personalisation ================= */
+const sleepShort = () => { const s = qd().sleep; return minor() ? ["lt6", "6-7", "7-8"].includes(s) : ["lt6", "6-7"].includes(s); };
+function priorities() {
+  const p = S.profile, q = qd(), pr = [];
+  if (p.acne === "severe") pr.push("See a doctor or dermatologist about your acne.");
+  else if (p.acne === "moderate") pr.push("Start a consistent acne routine (benzoyl peroxide and/or adapalene, plus SPF). See the Skin tab.");
+  if (p.side && (p.side.level === "recessed" || p.side.level === "mild")) pr.push("Follow the chin plan: chin tucks, upper-back work, posture and grooming (Side and Train tabs).");
+  if (q.sun === "sometimes" || q.sun === "never") pr.push("Wear SPF 30+ every morning. It's the best thing you can do for your skin.");
+  if (sleepShort()) pr.push(`Get more sleep: aim for ${minor() ? "8–10" : "7–9"} hours. It shows quickly in your skin and eyes.`);
+  if (q.water === "low") pr.push("Drink more water through the day.");
+  if (q.sugar === "daily") pr.push(p.acne !== "none" ? "Swap sugary drinks for water: high sugar can worsen breakouts." : "Swap sugary drinks for water or unsweetened tea.");
+  if (q.meals === "skip") pr.push("Eat regular meals: skipping them backfires on energy, skin and cravings.");
+  if (p.m) buildFindings(p.m, minor()).filter(i => i.priority).forEach(i => pr.push(i.priority));
+  if (!p.side) pr.push("Add a side-profile photo to check your chin (Side tab).");
+  for (const f of ["Sleep 7–10 hours and wear SPF every day.", "Train strength 2–4 times a week and fix your posture.", "Get a haircut that suits your face and tidy your brows."]) if (pr.length < 3) pr.push(f);
+  return pr.slice(0, 5);
+}
+function skinPlan() {
+  const p = S.profile, q = qd();
+  if (!q.done) return `<div class="card notice"><h2>Personalise your routine</h2><p class="muted">Answer a few questions about your skin type and what you already use, and I'll build a routine for you.</p><button class="btn primary" data-quiz type="button">Answer the questions</button></div>`;
+  const have = new Set(q.routine || []);
+  const T = { oily: ["a gel or foaming cleanser", "a light, oil-free gel moisturiser", "a fluid or gel SPF 30+ labelled non-comedogenic"],
+    dry: ["a creamy, hydrating cleanser", "a richer moisturiser with ceramides or hyaluronic acid", "a moisturising SPF 30+"],
+    combination: ["a gentle gel cleanser", "a light lotion moisturiser", "a lightweight SPF 30+"],
+    sensitive: ["a fragrance-free gentle cleanser", "a simple fragrance-free moisturiser", "a mineral (zinc oxide) SPF 30+"],
+    normal: ["a gentle cleanser", "a light moisturiser", "an SPF 30+ you enjoy wearing"],
+    unsure: ["a gentle, fragrance-free cleanser", "a light, fragrance-free moisturiser", "an SPF 30+ labelled non-comedogenic"] }[q.skinType || "unsure"];
+  const steps = [["Sunscreen", T[2], q.sun === "daily" || have.has("spf")], ["Moisturiser", T[1], have.has("moisturiser")], ["Cleanser", T[0], have.has("cleanser")]];
+  if (p.acne !== "none") steps.push(["Acne spot treatment", "benzoyl peroxide 2.5–5% on spots, or salicylic acid 0.5–2%", have.has("bp")]);
+  if (p.acne === "moderate") steps.push(["Night retinoid", minor() ? "adapalene, but ask a pharmacist or doctor before starting" : "adapalene 0.1%, 2–3 nights a week to start", have.has("retinoid")]);
+  const doing = steps.filter(s => s[2]), missing = steps.filter(s => !s[2]);
+  const time = q.time === "5" ? "You have about 5 minutes, so keep it to three steps: cleanse, moisturise and SPF in the morning; cleanse and moisturise (plus your acne treatment) at night." : q.time === "20" ? "You have time for the full routine. Still, add one product at a time." : "About 10 minutes is plenty: morning cleanse, moisturise, SPF; night cleanse, treat, moisturise.";
+  return `<div class="card notice"><h2>Your personalised routine</h2>
+    <p class="muted">${esc((q.skinType && q.skinType !== "unsure") ? `For ${q.skinType} skin. ` : "")}${esc(time)}</p>
+    ${doing.length ? `<p><b>Already doing:</b> ${esc(doing.map(s => s[0]).join(", "))}</p>` : ""}
+    ${missing.length ? `<p><b>Add next:</b> ${esc(missing[0][0])}: ${esc(missing[0][1])}.</p>${missing.length > 1 ? `<p class="muted small">Then, one at a time every couple of weeks: ${esc(missing.slice(1).map(s => `${s[0]} (${s[1]})`).join("; "))}.</p>` : ""}` : `<p>You're covering the key steps. Stay consistent for 8–12 weeks before judging results.</p>`}</div>`;
+}
+function styleCard() {
+  const p = S.profile, q = qd(), m = p.m;
+  if (!m || !q.done) return m ? `<div class="card notice"><h2>Style and grooming for you</h2><p class="muted">Tell me about your hair and grooming and I'll tailor haircut and beard advice to your face shape.</p><button class="btn primary" data-quiz type="button">Answer the questions</button></div>` : "";
+  const shape = m.lw < 1.2 ? "round" : m.lw > 1.38 ? "long" : "balanced";
+  const t = [];
+  t.push({ round: "Your face reads a little round: add height on top and keep the sides tighter (textured quiff, longer top, layers). Avoid full volume at the sides.",
+    long: "Your face reads a little long: avoid too much height. A fringe, textured crop or medium length with volume at the sides balances it.",
+    balanced: "Your proportions are balanced, so you can choose a style by your hair type and taste." }[shape]);
+  if (q.hairLen === "short") t.push("Short hair: ask for a taper or fade with some texture left on top, and a clean neckline. Re-cut every 3–4 weeks.");
+  if (q.hairLen === "medium") t.push("Medium length is flexible. Layers add shape and a side part adds structure. Trim every 5–6 weeks.");
+  if (q.hairLen === "long") t.push("Long hair: keep the ends healthy, and use layers or face-framing pieces to flatter your face shape.");
+  const ty = { straight: "Straight hair: a texturing paste or sea-salt spray adds body and stops it looking flat.", wavy: "Wavy hair: let it air-dry with a light product so the waves show, and keep enough length for them to form.",
+    curly: "Curly hair: keep it moisturised, avoid brushing it dry, and keep length on top with tapered sides.", coily: "Coily hair: keep it well moisturised, and a clean shape-up or fade frames the face." }[q.hairType];
+  if (ty) t.push(ty);
+  if (q.thin === "yes" || q.thin === "bit") t.push(minor() ? "Thinning hair is worth mentioning to a doctor at your age." : "Thinning: a short, textured cut looks fuller than growing it out, and avoid combovers. A doctor or pharmacist can explain treatments that actually work.");
+  if (q.beard === "stubble" || q.beard === "beard") t.push(`Facial hair: keep the neckline about two fingers above your Adam's apple and the cheek line natural${shape === "round" ? ", and keep a bit more length on the chin to lengthen the face" : shape === "long" ? ", and keep the chin shorter with fuller sides" : ""}.`);
+  if (q.beard === "none") t.push("Clean-shaven: moisturise after shaving and replace blades often to avoid irritation.");
+  if ((q.concerns || []).includes("smile")) t.push("Smile: brush twice a day, floss, and see a dentist or orthodontist about alignment or whitening.");
+  return `<div class="card"><h2>Style and grooming for you</h2><ul>${t.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+}
+
+const F_MEAT = new Set(["grilled chicken breast", "steak", "hamburger", "fried chicken", "chicken nuggets", "hot dog", "sausage", "bacon", "kebab", "spaghetti carbonara", "lasagna", "rice with chicken and vegetables", "chicken and vegetable stir-fry", "chicken soup", "salami or cured meats", "tacos", "burrito or wrap", "ramen", "dumplings", "caesar salad"]);
+const F_FISH = new Set(["salmon", "tuna", "shrimp", "sushi", "fish and chips"]);
+const F_EGG = new Set(["eggs", "omelette with vegetables", "spaghetti carbonara", "pancakes or waffles", "cake", "croissant"]);
+const F_GLUTEN = new Set(["pizza", "hamburger", "hot dog", "spaghetti with tomato sauce", "spaghetti carbonara", "lasagna", "pasta with vegetables", "ramen", "dumplings", "spring rolls", "fried chicken", "chicken nuggets", "fish and chips", "kebab", "avocado toast", "peanut butter toast", "whole grain sandwich", "sandwich with white bread", "burrito or wrap", "bagel with cream cheese", "pancakes or waffles", "croissant", "garlic bread", "donut", "cake", "cookies", "sugary cereal", "granola"]);
+const F_NUTS = new Set(["mixed nuts", "peanut butter toast", "granola", "protein bar"]);
+const F_PORK = new Set(["hot dog", "sausage", "bacon", "salami or cured meats", "spaghetti carbonara", "ramen"]);
+function dietFlags(f) {
+  const d = new Set(qd().diet || []), out = [];
+  const animal = F_MEAT.has(f.name) || F_FISH.has(f.name) || F_EGG.has(f.name) || f.da > 0;
+  if (d.has("vegan") && animal) out.push("usually contains animal products (you eat vegan)");
+  else if (d.has("vegetarian") && (F_MEAT.has(f.name) || F_FISH.has(f.name))) out.push("usually contains meat or fish (you eat vegetarian)");
+  else if (d.has("pesc") && F_MEAT.has(f.name)) out.push("usually contains meat (you eat pescatarian)");
+  if (d.has("dairyfree") && f.da > 0) out.push("contains dairy (you avoid dairy)");
+  if (d.has("glutenfree") && F_GLUTEN.has(f.name)) out.push("usually contains gluten (you avoid gluten)");
+  if (d.has("nutfree") && F_NUTS.has(f.name)) out.push("contains or may contain nuts (you have a nut allergy)");
+  if ((d.has("halal") || d.has("kosher")) && F_PORK.has(f.name)) out.push("often contains pork");
+  if (d.has("kosher") && f.name === "shrimp") out.push("is shellfish");
+  return out;
+}
+function foodNotes() {
+  const q = qd(), n = [];
+  if (q.sugar === "daily") n.push("You said you drink sugary drinks most days. Swapping them for water or unsweetened tea is your easiest win" + (S.profile.acne !== "none" ? " for clearer skin." : "."));
+  if (q.meals === "skip") n.push("You often skip meals. Regular meals keep energy, mood and cravings steadier than skipping and catching up later.");
+  const d = (q.diet || []).filter(x => x !== "none");
+  if (d.length) n.push("I'll flag foods that conflict with what you told me, but I can't see hidden ingredients, so always check labels if you have an allergy.");
+  return n.length ? `<div class="tipbox">${n.map(esc).join("<br>")}</div>` : "";
+}
+function proteinIdeas() {
+  const d = new Set(qd().diet || []), vegan = d.has("vegan"), veg = vegan || d.has("vegetarian"), pesc = d.has("pesc");
+  const l = [];
+  if (!veg && !pesc) l.push("chicken, turkey, lean beef");
+  if (!veg) l.push("salmon, tuna, sardines");
+  if (!vegan) l.push("eggs");
+  if (!vegan && !d.has("dairyfree")) l.push("Greek yogurt, cottage cheese");
+  l.push(vegan || d.has("dairyfree") ? "tofu, tempeh, lentils, beans, chickpeas, soy yogurt" : "tofu, lentils, beans, chickpeas");
+  return l.join(", ");
+}
+function eatLists() {
+  const p = S.profile, acne = p.acne !== "none", d = new Set(qd().diet || []);
+  const omega = (d.has("vegan") || d.has("vegetarian")) ? (d.has("nutfree") ? "chia, flax, algae oil" : "walnuts, chia, flax, algae oil") : (d.has("nutfree") ? "salmon, sardines, chia or flax" : "salmon, sardines, walnuts, chia or flax");
+  const more = [["Protein at every meal", `${proteinIdeas()}. Keeps you full and helps skin, muscle and recovery.`],
+    ["Colourful vegetables and fruit", "berries, leafy greens, tomatoes, peppers, oranges: vitamins and antioxidants for skin."],
+    ["Omega-3 fats", `${omega}. Aim for a source a few times a week.`],
+    ["Slow carbs", `oats, ${d.has("glutenfree") ? "rice, quinoa, potatoes" : "wholegrain bread or pasta"}, legumes, sweet potato: steadier energy and blood sugar.`],
+    ["Water", "Aim for pale-yellow pee. Sugary drinks are the easiest thing to swap out."]];
+  if (acne) more.push(["Zinc-rich foods", `${d.has("vegan") ? "pumpkin seeds, chickpeas, lentils, tofu" : (d.has("vegetarian") || d.has("pesc")) ? "pumpkin seeds, chickpeas, lentils, eggs" : "pumpkin seeds, chickpeas, eggs, meat"}. Food first; ask a doctor before supplements.`]);
+  const less = [["Sugary drinks and sweets", "soda, energy drinks, juice, pastries, sweets. Save them for sometimes."],
+    ["Deep-fried and ultra-processed snacks", "chips, nuggets, instant noodles. Fine occasionally."]];
+  if (acne && !d.has("dairyfree")) less.push(["Large amounts of dairy or whey", "some people break out more with milk or whey protein. Try cutting back for 4–6 weeks and see."]);
+  if (p.goal === "lean" && !minor()) less.push(["Liquid calories and big portions", "they add up fast. Fill up on protein and vegetables first."]);
+  return { more, less };
+}
+function answersCard() {
+  const p = S.profile, q = qd();
+  if (!q.done) return `<div class="card notice"><h2>Personalise</h2><p class="muted">A few questions about your skin, hair, training and food let me tailor everything to you.</p><button class="btn primary" id="retake-q" type="button">Answer the questions</button></div>`;
+  const lab = (id, v) => { for (const s of quizDef()) for (const f of s.fields) if (f.id === id) { const o = f.options.find(x => x[0] === String(v)); return o ? o[1] : v; } return v; };
+  const rows = [["Goal", lab("goal", p.goal)], ["Skin", lab("acne", p.acne) + (q.skinType ? `, ${lab("skinType", q.skinType).toLowerCase()}` : "")],
+    ["Training", `${q.days || 3} days · ${q.mins || 30} min · ${lab("exp", q.exp || "new").toLowerCase()}`],
+    ["Equipment", (q.equip && q.equip.length ? q.equip : ["none"]).map(x => lab("equip", x)).join(", ")],
+    ["Protect", (q.limits && q.limits.length ? q.limits : ["none"]).map(x => lab("limits", x)).join(", ")],
+    ["Food", (q.diet && q.diet.length ? q.diet : ["none"]).map(x => lab("diet", x)).join(", ")]];
+  return `<div class="card"><h2>Your answers</h2><ul>${rows.map(([a, b]) => `<li><b>${esc(a)}:</b> ${esc(b)}</li>`).join("")}</ul><button class="btn block" id="retake-q" type="button">Change my answers</button></div>`;
+}
+
+/* ================= Home ================= */
+const CHECKS = [["am", "Morning skincare: cleanser, moisturiser, SPF"], ["pm", "Night skincare: cleanser and moisturiser"], ["chin", "Chin tucks: 3 × 10"], ["post", "Posture work or a back exercise"], ["move", "Workout or a 30-minute walk"], ["eat", "Regular balanced meals and water"], ["sleep", "In bed on time"]];
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const doneToday = () => (S.profile.check && S.profile.check.d === todayKey()) ? S.profile.check.done : [];
+function pageHome() {
+  const p = S.profile, done = doneToday(), q = qd();
+  const f = p.m ? buildFindings(p.m, minor()) : [];
+  const strengths = f.filter(i => i.status === "strength").length, work = f.filter(i => i.status === "improve").length;
+  const sideTxt = p.side ? LEVELS[p.side.level][0] : "Not scanned yet";
+  const s = todaySession();
+  return `<h2>Hi, ${esc(S.user)}</h2>
+  ${q.done ? "" : `<div class="card notice"><h2>Make it yours</h2><p class="muted">Answer a few quick questions about your skin, hair, training and food so your workouts and advice fit you.</p><button class="btn primary" id="start-quiz" type="button">Answer the questions</button></div>`}
+  ${workoutCard()}
+  <div class="card"><div class="fh"><h3>Today's checklist</h3><span class="muted small" id="chk-count">${done.length}/${CHECKS.length}</span></div>
+    <div class="bar-prog"><i id="chk-bar" style="width:${Math.round(done.length / CHECKS.length * 100)}%"></i></div>
+    ${CHECKS.map(([id, t]) => `<label class="check"><input type="checkbox" data-chk="${id}" ${done.includes(id) ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div>
+  <div class="card notice"><h2>Your top priorities</h2><ol>${priorities().map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>
+  <div class="tiles">
+    <button class="tile" data-go="face"><b>🙂 Face</b><small>${f.length ? `${strengths} strengths · ${work} to work on` : "Add a front photo"}</small></button>
+    <button class="tile" data-go="side"><b>👤 Side profile</b><small>${esc(sideTxt)}</small></button>
+    <button class="tile" data-go="skin"><b>🧴 Skin</b><small>${esc(ACNE_LABEL[p.acne])}</small></button>
+    <button class="tile" data-go="train"><b>💪 Train</b><small>${esc(s.title)}</small></button>
+    <button class="tile" data-go="food"><b>🥗 Food</b><small>Scan a meal</small></button>
+    <button class="tile" data-go="photos"><b>📷 Me</b><small>${S.photos.length} photos, private</small></button>
+  </div>
+  <p class="muted small">Tip: retake your photos every 4–6 weeks in the same light to see real progress.</p>`;
+}
+async function setCheck(id, on) {
+  const d = new Set(doneToday());
+  on ? d.add(id) : d.delete(id);
+  S.profile.check = { d: todayKey(), done: [...d] };
+  const box = $(`#page [data-chk="${id}"]`); if (box) box.checked = on;
+  const cc = $("#chk-count"), cb = $("#chk-bar");
+  if (cc) cc.textContent = `${d.size}/${CHECKS.length}`;
+  if (cb) cb.style.width = Math.round(d.size / CHECKS.length * 100) + "%";
+  try { await saveProfile(); } catch (e) { /* non-critical */ }
+}
+async function toggleWk(key, on) {
+  const wk = (S.profile.wk && S.profile.wk.d === todayKey()) ? S.profile.wk : { d: todayKey(), done: [] };
+  const set = new Set(wk.done); on ? set.add(key) : set.delete(key);
+  wk.done = [...set]; S.profile.wk = wk;
+  const keys = $$("#page [data-wk]").map(x => x.dataset.wk), n = keys.filter(k => set.has(k)).length;
+  const el = $("#wk-count"); if (el) el.textContent = `${n}/${keys.length}`;
+  if (keys.length && n === keys.length) await setCheck("move", true);
+  else { try { await saveProfile(); } catch (e) { /* non-critical */ } }
+}
+function bindHome() {
+  $$("#page [data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
+  $$("#page [data-chk]").forEach(c => c.addEventListener("change", () => setCheck(c.dataset.chk, c.checked)));
+  $$("#page [data-wk]").forEach(c => c.addEventListener("change", () => toggleWk(c.dataset.wk, c.checked)));
+  const sq = $("#start-quiz"); if (sq) sq.addEventListener("click", () => renderQuiz(() => enterApp()));
+  bindAnims($("#page"));
+}
+
+
+async function pageFace() {
+  const p = S.profile, fr = latest("front");
+  if (!p.m || !fr) return `<div class="card"><h2>Your face</h2><p>No front photo yet.</p>${retakeFront()}</div>`;
+  const items = buildFindings(p.m, minor());
+  const warns = [];
+  if (p.m.yaw < 0.82) warns.push("Your head looks turned a little, which affects symmetry and width readings. Retake it facing the camera straight on.");
+  if (p.m.rollDeg > 15) warns.push("Your head is tilted. I corrected for it, but a level photo is more reliable.");
+  return `<div class="card"><h2>Your face</h2>
+    ${minor() ? `<p class="muted">You're still growing and your face will keep changing into your early twenties, so don't judge yourself by one photo.</p>` : ""}
+    <canvas id="face-cv"></canvas>
+    <p class="muted small">The dots show the points that were measured. Ratios are approximate and depend on your photo.</p>
+    ${warns.length ? `<div class="tipbox">${warns.join("<br>")}</div>` : ""}
+    ${retakeFront()}</div>${items.map(findingCard).join("")}${styleCard()}`;
+}
+const retakeFront = () => `<div class="row"><button class="btn" data-a="cam" type="button">Retake with camera</button><button class="btn" data-a="up" type="button">Upload a new front photo</button></div>
+  <input type="file" accept="image/*" capture="user" hidden data-f="cam"><input type="file" accept="image/*" hidden data-f="up"><p class="err" id="front-err" role="alert"></p>`;
+async function bindFace() {
+  const fr = latest("front"), cv = $("#face-cv");
+  if (fr && cv && S.profile.lm) {
+    const img = await loadEl(await photoURL(fr.id));
+    const s = Math.min(1, 520 / img.naturalWidth);
+    cv.width = Math.round(img.naturalWidth * s); cv.height = Math.round(img.naturalHeight * s);
+    const ctx = cv.getContext("2d");
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    const pt = S.profile.lm.map(([x, y]) => [x * cv.width, y * cv.height]);
+    ctx.strokeStyle = "rgba(124,156,255,.7)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(...pt[0]); ctx.lineTo(...pt[4]); ctx.stroke();
+    ctx.fillStyle = "#7c9cff";
+    pt.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, Math.max(2.5, cv.width / 150), 0, 7); ctx.fill(); });
+  }
+  bindRetake();
+}
+function bindRetake() {
+  for (const k of ["cam", "up"]) {
+    const b = $(`#page [data-a="${k}"]`), f = $(`#page [data-f="${k}"]`);
+    if (!b || !f) continue;
+    b.addEventListener("click", () => f.click());
+    f.addEventListener("change", async e => {
+      const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+      try { await submitFront(file); view("v-main"); await go(S.tab); }
+      catch (err) { view("v-main"); await go(S.tab); const m = $("#front-err"); if (m) m.textContent = err.user ? err.message : "The analysis couldn't load. Check your internet connection and try again."; console.error(err); }
+    });
+  }
+}
+
+async function pageSide() {
+  const p = S.profile, sd = latest("side");
+  let saved = "";
+  if (p.side && sd) saved = `<canvas id="side-cv"></canvas>${sideResultHTML(p.side, minor())}`;
+  return `<div class="card"><h2>Side profile</h2>
+    <p class="muted">A side photo shows how far your chin projects, which a front photo can't. I try to find the key points automatically and you can drag any dot to adjust it.</p>
+    ${saved || `<p>No side photo yet.</p>`}</div>
+    <div class="card"><h2>${saved ? "Scan a new side photo" : "Scan your side profile"}</h2><div id="scanner"></div></div>`;
+}
+async function bindSide() {
+  const sd = latest("side"), p = S.profile;
+  if (p.side && sd) {
+    const img = await loadEl(await photoURL(sd.id)), cv = $("#side-cv");
+    const s = Math.min(1, 520 / img.naturalWidth);
+    cv.width = Math.round(img.naturalWidth * s); cv.height = Math.round(img.naturalHeight * s);
+    const ctx = cv.getContext("2d");
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    paintSide(ctx, cv.width, cv.height, p.side.pts.map(q => ({ x: q.x * cv.width, y: q.y * cv.height })), true);
+  }
+  mountScanner($("#scanner"), { saveLabel: "Save this side profile", onSaved: () => go("side") });
+}
+
+function pageSkin() {
+  const p = S.profile, a = ACNE[p.acne];
+  const tips = a.tips.slice();
+  tips.push("Dark marks after acne fade over months with SPF and ingredients like azelaic acid or niacinamide. Indented scars are best treated by a dermatologist.");
+  if (minor() && p.acne !== "none") tips.push("Tell a parent or guardian and talk to a pharmacist or doctor before starting new products.");
+  return `${skinPlan()}<div class="card"><h2>${a.title}</h2><p>${a.text}</p><ul>${tips.map(t => `<li>${t}</li>`).join("")}</ul></div>
+  <div class="card"><h2>Update your skin</h2><div class="inline choices" role="radiogroup" aria-label="Skin level">
+    ${Object.entries(ACNE_LABEL).map(([k, l]) => `<label><input type="radio" name="acne-s" value="${k}" ${p.acne === k ? "checked" : ""}><span>${l}</span></label>`).join("")}</div></div>
+  <div class="card"><h2>Simple routine</h2><ul>
+    <li><b>Morning:</b> gentle cleanser, moisturiser, SPF 30+.</li>
+    <li><b>Night:</b> gentle cleanser, moisturiser${p.acne === "moderate" ? ", adapalene a few nights a week" : ""}.</li>
+    <li><b>Weekly:</b> change your pillowcase and clean your phone screen.</li>
+    <li><b>Never:</b> pick, squeeze or scrub hard.</li></ul>
+    <p class="muted small">Food can play a part too. See the Food tab.</p></div>`;
+}
+function bindSkin() {
+  $$("input[name=acne-s]").forEach(r => r.addEventListener("change", async () => { S.profile.acne = r.value; await saveProfile(); await go("skin"); }));
+}
+
+
+function pageTrain() {
+  const c = wkCtx(), lvl = S.profile.side && S.profile.side.level;
+  const chinIds = ["chintuck", "wallslide"].concat(c.lim.has("neck") ? [] : ["neckcurl"]).concat(c.band ? ["facepull"] : []);
+  const chin = chinPlanOn() ? `<div class="card notice"><h2>Your chin plan</h2><p class="muted">Based on your side scan (${esc(LEVELS[lvl][0].toLowerCase())}). Do these daily for 6–8 weeks, then re-scan.</p>${chinIds.map(id => exRow(id)).join("")}</div>` : "";
+  const names = [...new Set(WEEK[c.days].map(x => x[1]))].map(t => `<li><b>${t === "X" ? "♥" : t}:</b> ${esc(SESSION[t])}</li>`).join("");
+  const groups = ["Posture & neck", "Upper body", "Lower body", "Core", "Cardio"];
+  const lib = groups.map(g => `<details class="grp"><summary><h3 style="display:inline">${esc(g)}</h3></summary>${EX.filter(e => e.group === g).map(e => exRow(e.id)).join("")}</details>`).join("");
+  const mn = c.mn;
+  return `${chin}
+  <div class="card"><h2>Your weekly plan</h2>${weekStripHTML(c)}
+    <ul>${names}</ul>
+    <p class="muted small">Built from your answers: ${c.days} days · ${c.mins} min · ${esc(c.exp === "new" ? "beginner" : c.exp === "some" ? "some experience" : "regular trainer")}${c.lim.size ? ` · protecting ${esc([...c.lim].join(", "))}` : ""}. Change it in the Me tab. Today's session is on the Home page.</p></div>
+  <div class="card"><h2>Exercise library</h2><p class="muted small">Tap any exercise to see an animated demo, the steps and common mistakes.</p>${lib}</div>
+  <div class="card"><h2>More guidance</h2>
+    <details open><summary>Jawline and leanness</summary><ul>
+      <li>${mn ? "Your face is still developing. Strength training, sleep and regular balanced meals are the healthy route." : "Definition mostly comes from a modest calorie deficit plus strength training and protein. Crash diets backfire."}</li>
+      <li>Chewing gum or jaw devices don't reshape bone and can cause jaw pain. Don't overdo it.</li></ul></details>
+    <details><summary>Puffy face and tired look</summary><ul>
+      <li>Sleep ${mn ? "8–10" : "7–9"} hours at regular times.</li>
+      <li>Drink enough water and go easy on very salty food late at night.</li>
+      <li>SPF every day and ${mn ? "no tanning beds" : "limit alcohol, no tanning beds"}.</li></ul></details>
+    <details><summary>Myths to skip</summary><ul>
+      <li><b>Facial exercises and “mewing”:</b> little to no good evidence they reshape your face.</li>
+      <li><b>Bone smashing, DIY fillers, needling kits:</b> dangerous and ineffective.</li>
+      <li><b>Steroids, SARMs, unregulated peptides:</b> real health risks.</li></ul></details></div>`;
+}
+function bindTrain() { bindAnims($("#page")); }
+
+function pageFood() {
+  const { more, less } = eatLists(), p = S.profile;
+  const g = GOALS().find(x => x[0] === p.goal);
+  return `<div class="card"><h2>Food check</h2>
+    <p class="muted">Snap or upload a photo of what you're about to eat and I'll tell you whether it fits your goal${g ? ` (<b>${esc(g[1])}</b>)` : ""} and skin. No food is “bad”. This is about the pattern across your week.</p>
+    ${foodNotes()}
+    <div class="row"><button class="btn primary" data-a="cam" type="button">Take a photo of my meal</button><button class="btn" data-a="up" type="button">Upload a food photo</button></div>
+    <input type="file" accept="image/*" capture="environment" hidden data-f="cam"><input type="file" accept="image/*" hidden data-f="up">
+    <p class="muted small">The first scan downloads a food-recognition model (about 150 MB, then it's cached on your device). Prefer not to? Use the search box below: it needs no download. Food photos are never saved.</p>
+    <p class="err" id="food-err" role="alert"></p><p class="muted small" id="food-st" role="status"></p>
+    <div id="food-img"></div><div class="chips" id="food-chips"></div>
+    <label for="food-q">Or search a food</label><input id="food-q" type="search" placeholder="e.g. pizza, salmon, banana" autocomplete="off">
+    <div class="sugg" id="food-sugg" hidden></div>
+    <div id="food-out"></div>
+    <p class="muted small">Photo recognition can be wrong, so check the name it picked. It can't see allergens, so check ingredients yourself if you have allergies.</p></div>
+  <div class="card"><h2>Eat more of</h2><ul>${more.map(([a, b]) => `<li><b>${a}:</b> ${b}</li>`).join("")}</ul></div>
+  <div class="card"><h2>Go easier on</h2><ul>${less.map(([a, b]) => `<li><b>${a}:</b> ${b}</li>`).join("")}</ul></div>
+  <div class="card"><h2>A simple plate</h2><ul>
+    <li>Half vegetables or fruit, a quarter protein, a quarter slow carbs, plus a little healthy fat.</li>
+    <li>Breakfast example: oats with berries and Greek yogurt, or eggs on wholegrain toast.</li>
+    <li>Lunch/dinner example: chicken or tofu with rice and vegetables, or salmon with potatoes and salad.</li>
+    <li>Snacks: fruit, nuts, yogurt, hummus and veg.</li></ul>
+    <p class="muted small">No calorie counting needed. If worrying about food takes over, talk to a doctor or someone you trust.</p></div>`;
+}
+function bindFood() {
+  const prof = () => ({ goal: S.profile.goal, acne: S.profile.acne, minor: minor() });
+  const out = $("#food-out"), chips = $("#food-chips"), err = $("#food-err"), st = $("#food-st");
+  const show = f => { out.innerHTML = verdictHTML(f, prof()); };
+  const q = $("#food-q"), sg = $("#food-sugg");
+  q.addEventListener("input", () => {
+    const t = q.value.trim().toLowerCase();
+    const hits = t ? FOODS.filter(f => f.name.includes(t)).slice(0, 6) : [];
+    sg.hidden = !hits.length;
+    sg.innerHTML = hits.map(f => `<button type="button" data-n="${esc(f.name)}">${esc(f.name)}</button>`).join("");
+  });
+  sg.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const f = FOODS.find(x => x.name === b.dataset.n);
+    sg.hidden = true; q.value = f.name; chips.innerHTML = ""; $("#food-img").innerHTML = ""; show(f);
+  });
+  async function scan(file) {
+    err.textContent = ""; out.innerHTML = ""; chips.innerHTML = ""; $("#food-img").innerHTML = "";
+    st.textContent = "Opening the photo…";
+    try {
+      const canvas = toCanvas(await loadImage(file), 512);
+      const thumbUrl = URL.createObjectURL(await toBlob(canvas, 0.8));
+      $("#food-img").innerHTML = `<img class="thumb" alt="Your food photo" src="${thumbUrl}">`;
+      $("#food-img img").onload = () => URL.revokeObjectURL(thumbUrl);
+      st.textContent = "Loading the food model… (first time only)";
+      const res = await classifyFood(canvas, pc => { st.textContent = `Downloading the food model… ${pc}%`; });
+      st.textContent = "";
+      const foods = res.filter(r => FOODS.some(f => f.name === r.label)).slice(0, 3);
+      if (!res.length || DECOYS.includes(res[0].label) || !foods.length) { err.textContent = "That doesn't look like food to me. Try a clearer photo, or search below."; return; }
+      chips.innerHTML = `<span class="muted small" style="width:100%">Is it… (tap to change)</span>` + foods.map((r, i) => `<button type="button" class="chip ${i ? "" : "on"}" data-n="${esc(r.label)}">${esc(r.label)} · ${Math.round(r.score * 100)}%</button>`).join("");
+      show(FOODS.find(f => f.name === foods[0].label));
+      if (foods[0].score < 0.3) err.textContent = "I'm not very sure about this one. Check the name or search for it below.";
+    } catch (e) {
+      console.error(e); st.textContent = "";
+      err.textContent = e.user ? e.message : "The food model couldn't load (it needs an internet connection the first time). You can still search a food below.";
+    }
+  }
+  chips.addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    $$(".chip", chips).forEach(c => c.classList.toggle("on", c === b));
+    show(FOODS.find(f => f.name === b.dataset.n));
+  });
+  for (const k of ["cam", "up"]) {
+    $(`#page [data-a="${k}"]`).addEventListener("click", () => $(`#page [data-f="${k}"]`).click());
+    $(`#page [data-f="${k}"]`).addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) scan(f); });
+  }
+}
+
+async function pagePhotos() {
+  const p = S.profile;
+  const items = await Promise.all(S.photos.map(async ph => ({ ph, url: await photoURL(ph.id) })));
+  return `<div class="card"><h2>Your photos</h2>
+    <p class="muted">Encrypted and stored only on this device. Nobody else can see them, and I never upload them.</p>
+    ${items.length ? `<div class="gallery">${items.map(({ ph, url }) => `<figure><img alt="${ph.kind} photo" src="${url}"><figcaption><span>${ph.kind === "front" ? "Front" : "Side"} · ${new Date(ph.ts).toLocaleDateString()}</span><button data-del="${ph.id}" type="button">Delete</button></figcaption></figure>`).join("")}</div>` : `<p>No photos saved yet.</p>`}
+    <div class="row"><button class="btn" data-go="face" type="button">Retake front photo</button><button class="btn" data-go="side" type="button">Scan side profile</button></div></div>
+  ${answersCard()}
+  <div class="card"><h2>Your settings</h2>
+    <label for="set-age">Age</label><input id="set-age" type="number" inputmode="numeric" min="13" max="110" value="${p.age}">
+    <fieldset class="choices"><legend>Goal</legend><div class="inline">${GOALS().map(([k, l]) => `<label><input type="radio" name="goal-s" value="${k}" ${p.goal === k ? "checked" : ""}><span>${l}</span></label>`).join("")}</div></fieldset>
+    <p class="err" id="set-err" role="alert"></p>
+    <button class="btn primary block" id="set-save" type="button">Save settings</button></div>
+  <div class="card"><h2>Account</h2>
+    <button class="btn block" id="set-logout" type="button">Log out</button>
+    <button class="btn danger block" id="set-del" type="button">Delete my account and all photos</button></div>`;
+}
+function bindPhotos() {
+  const rq = $("#retake-q"); if (rq) rq.addEventListener("click", () => renderQuiz(() => enterApp()));
+  $$("#page [data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
+  $$("#page [data-del]").forEach(b => b.addEventListener("click", async () => {
+    if (!confirm("Delete this photo from this device?")) return;
+    await removePhoto(b.dataset.del); await go("photos");
+  }));
+  $("#set-save").addEventListener("click", async () => {
+    const age = parseInt($("#set-age").value, 10), err = $("#set-err");
+    if (!Number.isFinite(age) || age < 13 || age > 110) { err.textContent = "Please enter a valid age (13 or over)."; return; }
+    S.profile.age = age;
+    const g = $("input[name=goal-s]:checked"); if (g) S.profile.goal = g.value;
+    if (!GOALS().some(x => x[0] === S.profile.goal)) S.profile.goal = "health";
+    await saveProfile(); await go("photos");
+    $("#set-err").textContent = "Saved.";
+  });
+  $("#set-logout").addEventListener("click", logout);
+  $("#set-del").addEventListener("click", async () => {
+    if (confirm("This permanently deletes your account, results and all photos from this device. Continue?")) await deleteAccount();
+  });
+}
+
+/* ================= Router ================= */
+const TABS = ["home", "face", "side", "skin", "train", "food", "photos"];
+const PAGES = {
+  home: [pageHome, bindHome], face: [pageFace, bindFace], side: [pageSide, bindSide], skin: [pageSkin, bindSkin],
+  train: [pageTrain, bindTrain], food: [pageFood, bindFood], photos: [pagePhotos, bindPhotos]
+};
+async function go(tab) {
+  S.tab = tab;
+  $$("#nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  const page = $("#page");
+  try {
+    page.innerHTML = await PAGES[tab][0]();
+    await PAGES[tab][1]();
+    $$("#page [data-quiz]").forEach(b => b.addEventListener("click", () => renderQuiz(() => enterApp())));
+  } catch (e) {
+    console.error(e);
+    page.innerHTML = `<div class="card"><p class="err">Something went wrong loading this page. Try another tab.</p></div>`;
+  }
+  page.classList.remove("page"); void page.offsetWidth; page.classList.add("page");
+  window.scrollTo(0, 0);
+}
+function enterApp() {
+  $("#v-setup").innerHTML = "";
+  $("#who").textContent = S.user;
+  view("v-main");
+  return go("home");
+}
+$$("#nav button").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
+$("#logout").addEventListener("click", logout);
+{ // swipe between pages
+  let sx = 0, sy = 0, skip = false;
+  const pg = $("#page");
+  pg.addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; skip = !!e.target.closest("canvas,input,details,.gallery"); }, { passive: true });
+  pg.addEventListener("touchend", e => {
+    if (skip) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 90 && Math.abs(dy) < 45) {
+      const i = TABS.indexOf(S.tab) + (dx < 0 ? 1 : -1);
+      if (i >= 0 && i < TABS.length) go(TABS[i]);
+    }
+  }, { passive: true });
+}
+
+/* ================= Setup flow ================= */
+function startSetup() { if (!(S.profile.q && S.profile.q.done)) renderQuiz(() => renderSetup1()); else renderSetup1(); }
+function renderSetup1(msg = "") {
+  const p = S.profile;
+  $("#v-setup").innerHTML = `<header class="top"><h1>Welcome, ${esc(S.user)}</h1><p class="sub">Step 2 of 3: a front photo</p></header>
+  <div class="card">
+    <div class="tipbox"><b>For the best result:</b> face the camera straight on, neutral expression, even light (a window in front of you is perfect), hair off your forehead, no glasses, camera at eye level and about an arm's length away.</div>
+    <div class="row"><button class="btn primary" data-a="cam" type="button">Take a selfie</button><button class="btn" data-a="up" type="button">Upload a photo</button></div>
+    <input type="file" accept="image/*" capture="user" hidden data-f="cam"><input type="file" accept="image/*" hidden data-f="up">
+    <p class="err" role="alert" id="setup-err">${esc(msg)}</p></div>`;
+  view("v-setup");
+  for (const k of ["cam", "up"]) {
+    $(`#v-setup [data-a="${k}"]`).addEventListener("click", () => $(`#v-setup [data-f="${k}"]`).click());
+    $(`#v-setup [data-f="${k}"]`).addEventListener("change", async e => {
+      const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+      try { await submitFront(file); renderSetup2(); }
+      catch (err) { console.error(err); renderSetup1(err.user ? err.message : "The analysis couldn't load. Check your internet connection and try again."); }
+    });
+  }
+  getLandmarker().catch(() => {});
+}
+function renderSetup2() {
+  $("#v-setup").innerHTML = `<header class="top"><h1>Side profile</h1><p class="sub">Step 3 of 3: a side photo to check your chin</p></header>
+  <div class="card"><div id="setup-scan"></div></div>
+  <button class="btn block" id="skip-side" type="button">Skip for now</button>`;
+  view("v-setup");
+  const finish = async () => { S.profile.setup = true; await saveProfile(); await enterApp(); };
+  mountScanner($("#setup-scan"), { saveLabel: "Save and go to my home page", onSaved: finish });
+  $("#skip-side").addEventListener("click", finish);
+}
+
+/* ================= Auth screen ================= */
+function setAuthTab(t) {
+  $$(".seg button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  $("#f-signup").hidden = t !== "signup"; $("#f-login").hidden = t !== "login";
+}
+$$(".seg button").forEach(b => b.addEventListener("click", () => setAuthTab(b.dataset.t)));
+const normName = s => s.trim().toLowerCase();
+
+$("#f-signup").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = $("#su-err"); err.textContent = "";
+  const name = normName($("#su-name").value), age = parseInt($("#su-age").value, 10), pw = $("#su-pw").value;
+  if (!/^[a-z0-9_.-]{3,20}$/.test(name)) { err.textContent = "Username: 3–20 characters, letters, numbers, . _ or -."; return; }
+  if (!Number.isFinite(age) || age < 5 || age > 110) { err.textContent = "Please enter a valid age."; return; }
+  if (age < 13) { err.textContent = "Sorry, this tool is for people aged 13 and over."; return; }
+  if (pw.length < 6) { err.textContent = "Use a password with at least 6 characters."; return; }
+  if (pw !== $("#su-pw2").value) { err.textContent = "The passwords don't match."; return; }
+  busy("Creating your encrypted account…");
+  try { await signup(name, pw, age); startSetup(); }
+  catch (x) { view("v-auth"); err.textContent = x.user ? x.message : "Couldn't create the account. Is private browsing or blocked storage on?"; console.error(x); }
+});
+$("#f-login").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = $("#li-err"); err.textContent = "";
+  const name = normName($("#li-name").value), pw = $("#li-pw").value;
+  if (!name || !pw) { err.textContent = "Enter your username and password."; return; }
+  busy("Unlocking your account…");
+  try { await login(name, pw); S.profile.setup && S.profile.m ? await enterApp() : startSetup(); }
+  catch (x) { view("v-auth"); err.textContent = x.user ? x.message : "Couldn't log in. Is private browsing or blocked storage on?"; console.error(x); }
+});
+
+/* ================= Boot ================= */
+(async () => {
+  if (!(window.crypto && crypto.subtle && window.indexedDB)) {
+    $("#su-err").textContent = "This browser can't store accounts securely here. Open the site over HTTPS in a modern browser.";
+    return;
+  }
+  try {
+    const n = await tx("users", "readonly", s => s.count());
+    setAuthTab(n ? "login" : "signup");
+    try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { /* optional */ }
+  } catch (e) { $("#su-err").textContent = "Browser storage is blocked (private mode?). Accounts need it."; }
+})();
+window.GlowUp = { judge, FOODS, convexity, EX, figSVG, todaySession, wkCtx, priorities, dietFlags };
+</script>
+</body>
+</html>
